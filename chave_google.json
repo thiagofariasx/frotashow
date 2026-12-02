@@ -1,0 +1,13 @@
+{
+  "type": "service_account",
+  "project_id": "autoclif",
+  "private_key_id": "949f4b27453275aff0c5f11a8c4736453bc33511",
+  "private_key": "-----BEGIN PRIVATE KEY-----\nMIIEvQIBADANBgkqhkiG9w0BAQEFAASCBKcwggSjAgEAAoIBAQCuipYi3Xt459pO\nIwpLGEdwUCAXEMwm2eWwxABAlptfr5PsqPTcy9x3FFb+6QmXVjy1s+5hewk7+VKf\nWUO6oWBSyfaM5T1K6KFtg36tNKFvSaI0GRqOh1HBSwQeUFVOwwTAYthpurwUnI/2\nxgpcI9Iicy2DVi3nIylivRY8Iq9R+i4Y4gY4P2Sx6bVJQKljRloCHcBJzg0U/afC\nSRdNQIC+oe1rJLyBLXSTrz6VTE8HOdg3vJFIWNupUDm8gHrOp41cdZOIqKfjs3GP\nv1I3G7lT5gQfo4CLsX7Y4T8ymg31oPDEs8kkFXPtnKqtOxWAN4PNhqBWlEDxJr06\nP234CDkjAgMBAAECggEABRLzHMrCuIsU8slcY6ThcfrPIM+6/5rwbUKyNy52dqhy\n0zukkqtvTbVO3VSgLY2zCh06Ktjmz2vtSPcEjwjHjuCSkebM8PNX7ghKk6jaBvnL\n0cC0RiLZvGLJf3aAysXEl5f7O2egT03iqYV5Igb9W6vTGn3tq7B/MLQKhDw5GIry\nPr01cm+KXsy7cDAaD7eCrNqDzu60mukKAFm3AFaRzRsk/ewqBggd+JDlh6jwgy2u\njKS4K6pE9EREOZyjdSM7LbfxUr4EcGV4ylSvPhOAxP+GaFbQTYrNtq/WZdbOXMnx\nfM5zsFsIkjTMrFzYqmRt0pbuzqfX3hbHe0BAm4GsgQKBgQDblkUrLRw/aR16zpUl\nCYkf+6PhwBLBMZtLt8lHJVCpgY3mVcO+uSLtQSqTZens3rQem6zsUtKfPhKzUjEP\nXel8RmGdSm9zzFHmkbvjgY5BdC/rpD5cKJGZQQtui3Bh8SRvSJHmsSFDBVT295Fa\nRXe//kkasCQndeTdZlkl0a7+gwKBgQDLfBM8lujh5JJPbLQjCbZ0nXRaEhL3nBvh\nodZFzW4FgVFytENGsM2h1ewQ9kuEfLgEAaKI56bwWQRhBfRxRnU//OGDnWRCApe4\n61N3XiqRA6D/uPytjp53DIck3YBJOuRBXubbWnSTvnEF8tav/bS3vZ34/n8h4A4D\nB0OpFtTY4QKBgHXIb8eOBdXZey+ROZzJNZ1LLAd+MFEiW6tMpJEd6dtSG5wOKtXV\nlm9ugfjYNJaSikjUtfd5IXK7J+q5zojwlbnMQrXM5GVXliK3zvFkX7qqKL4btjtW\no2px4kDkWF6gqytp4KC+KBo79OwXtQaXtnjsW6gODQaBjUZYjL7lbxkjAoGBAMnT\noBTprcVYfBJRRH64RIN4JQ6tfKih6zmp1qjXcHf/YzS9PTlhZiRN1V6hnBelyLMY\nmAjok7ky4dgGGwU7mFJGVbvAoc+jWK+uodP0z42UJt1dsynGGsED6QuUs4hu5DU+\nlwYcuyJLszjuOyjGILhaV9S/QIPuApfYXbDaF3WhAoGAEip7IyVinnfr/dY7E/8z\nxLE7lm9jqzva+kcMHWPjpiLXzsDr3HK10q/h8SgURQbqasIcOSbOyinrjomnbB0O\nuH5Ucwkh/oxQADW19Q3U0BvaMtOH60sWgk6UtuQgWpPtWuAx45dh85kjwQntpeRl\nz4F6U8Hc29aXPB7QzILAe8k=\n-----END PRIVATE KEY-----\n",
+  "client_email": "autoclif-bot@autoclif.iam.gserviceaccount.com",
+  "client_id": "106156202162754794513",
+  "auth_uri": "https://accounts.google.com/o/oauth2/auth",
+  "token_uri": "https://oauth2.googleapis.com/token",
+  "auth_provider_x509_cert_url": "https://www.googleapis.com/oauth2/v1/certs",
+  "client_x509_cert_url": "https://www.googleapis.com/robot/v1/metadata/x509/autoclif-bot%40autoclif.iam.gserviceaccount.com",
+  "universe_domain": "googleapis.com"
+}
