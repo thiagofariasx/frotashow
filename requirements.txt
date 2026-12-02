@@ -1,0 +1,6 @@
+flask
+gunicorn
+gspread
+oauth2client
+pandas
+numpy
