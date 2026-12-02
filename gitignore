@@ -1,0 +1,6 @@
+# segredos e arquivos locais: nunca subir para o GitHub
+chave_google.json
+.env
+__pycache__/
+*.pyc
+downloads/
