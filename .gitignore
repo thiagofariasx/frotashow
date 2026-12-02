@@ -1,0 +1,5 @@
+chave_google.json
+.env
+__pycache__/
+*.pyc
+downloads/
