@@ -68,7 +68,7 @@ def ler_bloqueados_google_sheets():
         return pd.DataFrame(), ""
 
 @app.route('/')
-def index(): return render_template('index.html')
+def index(): return send_from_directory(app.root_path, 'frotashow.html')
 
 @app.route('/recebimento')
 def recebimento(): return render_template('recebimento.html')

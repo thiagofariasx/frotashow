@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>FrotaShow – Expedição RV Ímola CE</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🚚</text></svg>">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700;800&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f2f6f4;--surf:#fff;--surf2:#f7faf8;--ink:#14263a;--mut:#5d6f80;--line:#dbe5de;--green:#00864a;--blue:#0b4f96;--blue2:#083f79;--yel:#ffc20e;--red:#c8372d;
+--gh:#0b5cad;--ceaf:#00864a;--cesaf:#b97f00;--jud:#6b4fa0;--warn:#fff1bf;--warnink:#5c4500;--okbg:#d5f0e0;--okink:#0a5a2e;--nobg:#ffdcd8;--noink:#8a1f1f;
+--sh:0 1px 2px #14263a14,0 4px 14px #14263a0d;--r:14px}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0d1720;--surf:#15222e;--surf2:#1a2a38;--ink:#e8f0ea;--mut:#93a6b5;--line:#2a3d4d;--blue:#0b3e75;--blue2:#082f5a;
+--gh:#2f7fd0;--ceaf:#12a05e;--cesaf:#c9900a;--jud:#8a6cc4;--warn:#4a3d0a;--warnink:#ffe9a3;--okbg:#0f3d26;--okink:#9be3bd;--nobg:#4a1c18;--noink:#ffb4ac;--green:#12a05e;--red:#ef6a5f;--sh:none}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Figtree,system-ui,sans-serif;padding-bottom:env(safe-area-inset-bottom,0)}
+h1,h2,h3{font-family:'Bricolage Grotesque',Figtree,sans-serif;margin:0;line-height:1.2}
+h2{font-size:22px}h3{font-size:17px}
+small,.mut{color:var(--mut)}
+button,select,input,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+
+/* topo */
+header{background:linear-gradient(180deg,var(--blue),var(--blue2));color:#fff;padding-top:env(safe-area-inset-top,0);border-bottom:4px solid var(--yel)}
+.hd{max-width:1760px;margin:auto;padding:10px 20px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.logo{font:800 22px 'Bricolage Grotesque',sans-serif;display:flex;align-items:center;gap:8px}
+.logo b{color:var(--yel)}
+.logo small{font:500 12px Figtree;color:#cfe0f3;display:block;margin-top:-2px}
+nav{display:flex;gap:2px;margin-left:auto;overflow-x:auto;max-width:100%}
+nav button{background:transparent;color:#d6e4f5;border:0;padding:8px 13px;border-radius:9px;font-weight:600;font-size:14px;cursor:pointer;white-space:nowrap;display:flex;gap:6px;align-items:center}
+nav button:hover{background:#ffffff1c}
+nav button.on{background:#fff;color:#0b4f96}
+.cnt{font-size:11px;font-weight:700;background:var(--yel);color:#14263a;border-radius:99px;padding:0 6px;min-width:18px;text-align:center}
+.cnt:empty{display:none}
+
+/* barra do dia */
+.daybar{background:var(--surf);border-bottom:1px solid var(--line)}
+.daybar>div{max-width:1760px;margin:auto;padding:10px 20px;display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.daypick{display:flex;align-items:center;gap:4px}
+.daypick input{border:1px solid var(--line);background:var(--surf2);border-radius:8px;padding:6px 8px;font-weight:600}
+.ico{border:1px solid var(--line);background:var(--surf2);border-radius:8px;width:34px;height:34px;cursor:pointer;font-size:16px;line-height:1}
+.ico:hover{border-color:var(--mut)}
+.kpis{display:flex;gap:8px;flex-wrap:wrap;margin-left:auto}
+.kpi{background:var(--surf2);border:1px solid var(--line);border-radius:10px;padding:4px 12px;min-width:86px}
+.kpi b{font:700 19px 'Bricolage Grotesque',sans-serif;display:block;line-height:1.15}
+.kpi span{font-size:11.5px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
+.kpi.al{background:var(--warn);border-color:transparent;color:var(--warnink)}.kpi.al span{color:inherit}
+
+main{padding:18px 20px 40px;max-width:1760px;margin:auto}
+.view{display:none}.view.on{display:block}
+.bar-t{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.bar-t .sp{margin-left:auto}
+.panel{background:var(--surf);border:1px solid var(--line);border-radius:var(--r);padding:16px;box-shadow:var(--sh)}
+
+.btn{border:0;border-radius:9px;padding:8px 14px;font-weight:600;font-size:14px;cursor:pointer;background:var(--green);color:#fff;white-space:nowrap}
+.btn:hover{filter:brightness(1.08)}
+.btn.alt{background:var(--surf);color:var(--ink);border:1px solid var(--line)}
+.btn.alt:hover{border-color:var(--mut);filter:none}
+.btn.sm{padding:4px 10px;font-size:13px}
+.btn.dng{background:transparent;color:var(--red);border:1px solid var(--line)}
+.btn.wide{width:100%;padding:10px;margin-top:10px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.pill{font-size:12px;font-weight:600;border-radius:99px;padding:2px 9px;background:var(--warn);color:var(--warnink);white-space:nowrap;display:inline-block}
+.pill.ok{background:var(--okbg);color:var(--okink)}.pill.no{background:var(--nobg);color:var(--noink)}.pill.nt{background:var(--surf2);color:var(--mut);border:1px solid var(--line)}
+.dot{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:13px;color:var(--mut)}
+.fin{width:100%;padding:8px 11px;border-radius:9px;border:1px solid var(--line);background:var(--surf2)}
+select{padding:5px 6px;border-radius:7px;border:1px solid var(--line);background:var(--surf2);max-width:100%}
+.tm-in{padding:3px 5px;border-radius:7px;border:1px solid var(--line);background:var(--surf2);font-size:13px}
+.empty{color:var(--mut);font-size:14px;padding:18px;text-align:center}
+.ok{color:var(--green);font-weight:600}.no{color:var(--red);font-weight:600}
+.hist{font-size:12px;color:var(--mut)}
+
+/* calendário */
+.cal-wrap{display:grid;grid-template-columns:372px minmax(0,1fr);gap:16px;align-items:start}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
+.cal .h{font-weight:600;color:var(--mut);font-size:12px;text-align:center;text-transform:uppercase;letter-spacing:.05em;padding:2px}
+.day{min-height:60px;background:var(--surf2);border:1px solid var(--line);border-radius:10px;padding:5px;cursor:pointer;display:flex;flex-direction:column;gap:3px;text-align:left;overflow:hidden}
+.day:hover{border-color:var(--mut)}
+.day.out{opacity:.4}.day.we{background:transparent;border-style:dashed}
+.day.sel{border-color:var(--gh);box-shadow:0 0 0 2px var(--gh)}
+.day .n{font-weight:700;font-size:13px;width:24px;height:24px;border-radius:50%;display:grid;place-items:center}
+.day.today .n{background:var(--yel);color:#14263a}
+.day .top{display:flex;justify-content:space-between;align-items:center}
+.day .fr{font-size:10.5px;font-weight:700;color:var(--warnink);background:var(--warn);border-radius:99px;padding:0 6px}
+.bdg{display:flex;flex-wrap:wrap;gap:3px}
+.badge{font-size:11px;font-weight:700;color:#fff;border-radius:5px;padding:0 5px;min-width:16px;text-align:center}
+.tbl{width:100%;border-collapse:collapse;font-size:13.5px}
+.tw{overflow-x:auto}
+.tbl th{text-align:left;font-weight:600;color:var(--mut);font-size:12px;text-transform:uppercase;letter-spacing:.04em;padding:6px 8px;border-bottom:2px solid var(--line);white-space:nowrap}
+.tbl td{padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+.tbl tr.grp td{background:var(--surf2);font-weight:700;border-left:5px solid var(--c);padding:6px 10px}
+.acts{display:flex;gap:4px;flex-wrap:wrap}.tbl .acts{flex-wrap:nowrap;justify-content:flex-end}.tbl td.nw{white-space:nowrap}
+
+/* pátio */
+.yard{display:grid;grid-template-columns:minmax(280px,340px) minmax(0,1fr);gap:16px;align-items:start}
+.dock{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto}
+.filters{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
+.chip{border:1px solid var(--line);background:transparent;border-radius:99px;padding:3px 11px;font-weight:600;font-size:12.5px;cursor:pointer}
+.chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.card{background:var(--surf2);border:1px solid var(--line);border-left:6px solid var(--c);border-radius:10px;padding:9px 11px;margin-bottom:8px;cursor:grab;display:grid;gap:3px}
+.card:hover{border-color:var(--mut);border-left-color:var(--c)}
+.oid{font:800 16px 'Bricolage Grotesque',Figtree,sans-serif;letter-spacing:.02em;font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--ink)}
+.card .oid{font-size:18px}
+.truck.free{background:var(--surf2)}.truck.run{border-style:solid;background:var(--surf2)}
+.card.crit{box-shadow:0 0 0 2px var(--yel)}
+.card.drag{opacity:.4}
+.card .t{display:flex;justify-content:space-between;gap:8px;font-weight:600}
+.card .m{font-size:12.5px;color:var(--mut);display:flex;gap:4px 10px;flex-wrap:wrap;align-items:center}
+.card select{font-size:12.5px;padding:2px 4px;margin-top:3px}
+.trucks{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:14px}
+.truck{border:2px dashed var(--line);border-radius:var(--r);padding:14px;background:var(--surf);box-shadow:var(--sh)}
+.truck.over{border-color:var(--green);background:color-mix(in srgb,var(--green) 9%,var(--surf))}
+.truck .top{display:flex;gap:8px;align-items:center}
+.plate{font:800 17px 'Bricolage Grotesque';background:#fff;color:#14263a;border:2px solid #14263a;border-radius:6px;padding:0 8px;white-space:nowrap}
+.truck .rt{font-size:12.5px;color:var(--mut);margin-top:6px}
+.truck svg{width:100%;height:auto;margin:4px 0;max-height:110px}
+.meter{height:12px;background:var(--line);border-radius:6px;overflow:hidden}
+.meter i{display:block;height:100%;background:var(--green);transition:width .3s}
+.meter.mid i{background:var(--yel)}.meter.full i{background:var(--red)}
+.stats{display:flex;justify-content:space-between;font-size:13px;margin:4px 0 8px}
+.alert{background:var(--nobg);color:var(--noink);border-radius:8px;padding:5px 9px;font-size:13px;font-weight:600;margin-bottom:8px}
+.g2{display:grid;grid-template-columns:auto minmax(0,1fr);gap:5px 8px;align-items:center;font-size:13.5px}
+.g2 select{width:100%}
+.load{margin-top:10px;border-top:1px solid var(--line);padding-top:6px}
+.load .grp{font-weight:600;font-size:13.5px;margin-top:6px;display:flex;justify-content:space-between}
+.load .it{font-size:12.5px;display:flex;justify-content:space-between;gap:4px;flex-wrap:wrap;align-items:center;padding:3px 0 3px 8px}
+.load .it>span{display:flex;gap:4px;align-items:center;flex-wrap:wrap}
+.lnk{border:0;background:none;color:var(--gh);cursor:pointer;font-size:12.5px;padding:2px 4px;text-decoration:underline}
+.lnk.r{color:var(--red)}
+
+/* torre / despachados */
+.route{margin-bottom:14px}
+.rh{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.track{display:flex;align-items:flex-start;overflow-x:auto;padding:18px 0 6px}
+.stop{min-width:140px;text-align:center;position:relative;flex:1}
+.stop:not(:last-child)::after{content:"";position:absolute;top:11px;left:50%;width:100%;height:4px;background:var(--line)}
+.stop.done:not(:last-child)::after{background:var(--green)}
+.stop .pt{width:26px;height:26px;border-radius:50%;background:var(--line);margin:-2px auto 0;position:relative;z-index:1;display:grid;place-items:center;font-size:13px}
+.stop.done .pt{background:var(--green);color:#fff}.stop.now .pt{background:var(--yel);animation:p 1.4s infinite}
+@keyframes p{50%{box-shadow:0 0 0 8px #ffc20e44}}
+@media (prefers-reduced-motion:reduce){.stop.now .pt{animation:none}.meter i{transition:none}}
+.stop .nm{font-size:13px;font-weight:600;margin-top:5px;padding:0 6px}
+.stop label{display:block;font-size:12px;color:var(--mut);margin-top:4px}
+
+/* cadastros */
+.cads{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}
+.cads ul{list-style:none;margin:10px 0;padding:0}
+.cads li{display:flex;justify-content:space-between;align-items:center;padding:5px 0;border-bottom:1px solid var(--line);font-size:14px}
+
+dialog{border:0;border-radius:var(--r);padding:22px;width:min(480px,94vw);background:var(--surf);color:var(--ink);box-shadow:0 20px 60px #0006}
+dialog::backdrop{background:#0b1622aa}
+dialog label{display:block;font-size:13px;font-weight:600;margin:10px 0 3px}
+dialog input:not([type=checkbox]),dialog textarea,dialog select{width:100%;padding:7px 9px;border-radius:8px;border:1px solid var(--line);background:var(--surf2)}
+dialog .act{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:9px 16px;border-radius:99px;font-weight:600;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:9}
+#toast.on{opacity:1}
+#print{display:none}
+
+@media(max-width:1260px){.cal-wrap{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:1000px){.yard{grid-template-columns:minmax(0,1fr)}.dock{position:static;max-height:none}}
+@media(max-width:600px){.hd,.daybar>div,main{padding-left:16px;padding-right:16px}.day{min-height:58px}.kpis{margin-left:0}.kpi{min-width:0;flex:1 1 28%}.trucks{grid-template-columns:minmax(0,1fr)}nav{margin-left:0}}
+@media print{header,.daybar,main,#toast,dialog{display:none!important}body{background:#fff;color:#000}
+#print{display:block;padding:10mm;font-size:12pt}#print table{width:100%;border-collapse:collapse;margin:10px 0}#print th,#print td{border:1px solid #000;padding:5px 7px;text-align:left}#print .sig{margin-top:44px;display:flex;gap:30px}#print .sig div{flex:1;border-top:1px solid #000;padding-top:4px;font-size:10pt}}
+</style>
+</head>
+<body>
+<header><div class="hd">
+  <div class="logo"><svg width="36" height="36" viewBox="0 0 34 34" aria-hidden="true"><rect x="1" y="7" width="20" height="16" rx="2" fill="#ffc20e"/><path d="M22 12h6l5 6v5H22z" fill="#00964b"/><circle cx="9" cy="25" r="4" fill="#fff" stroke="#14263a" stroke-width="2"/><circle cx="27" cy="25" r="4" fill="#fff" stroke="#14263a" stroke-width="2"/></svg><span>Frota<b>Show</b><small>Expedição · CD RV Ímola CE</small></span></div>
+  <nav aria-label="Seções">
+    <button data-act="nav" data-v="cal">Calendário</button>
+    <button data-act="nav" data-v="yard">Pátio de carga <span class="cnt" id="cYard"></span></button>
+    <button data-act="nav" data-v="disp">Despachados <span class="cnt" id="cDisp"></span></button>
+    <button data-act="nav" data-v="tower">Torre de controle <span class="cnt" id="cTower"></span></button>
+    <button data-act="nav" data-v="cad">Cadastros</button>
+  </nav>
+</div></header>
+<div class="daybar"><div>
+  <div class="daypick"><button class="ico" data-act="dstep" data-n="-1" aria-label="Dia anterior">‹</button><input type="date" id="dsel" aria-label="Dia de trabalho"><button class="ico" data-act="dstep" data-n="1" aria-label="Próximo dia">›</button><button class="btn alt sm" data-act="today">Hoje</button></div>
+  <b id="dlabel"></b>
+  <div class="kpis" id="kpis"></div>
+</div></div>
+<main>
+<section class="view" id="cal">
+  <div class="cal-wrap">
+    <div class="panel">
+      <div class="bar-t"><button class="ico" data-act="mstep" data-n="-1" aria-label="Mês anterior">‹</button><h2 id="mtitle"></h2><button class="ico" data-act="mstep" data-n="1" aria-label="Próximo mês">›</button></div>
+      <div class="cal" id="grid"></div>
+      <div class="legend" id="legend" style="margin-top:10px"></div>
+    </div>
+    <div class="panel">
+      <div class="bar-t"><h2 id="dtitle"></h2><span class="sp"></span><button class="btn alt sm" data-act="sync" title="Simula a leitura dos relatórios do CLIF">Sincronizar CLIF (simulado)</button><button class="btn alt sm" data-act="paste">Colar da planilha</button><button class="btn sm" data-act="addOrder">+ Novo pedido</button></div>
+      <input class="fin" id="qC" placeholder="Filtrar por unidade ou número do pedido…" aria-label="Filtrar pedidos">
+      <div class="tw" id="detail" style="margin-top:10px"></div>
+      <p style="margin:12px 0 0"><button class="btn" data-act="nav" data-v="yard">Montar cargas deste dia →</button></p>
+    </div>
+  </div>
+</section>
+<section class="view" id="yard">
+  <div class="yard">
+    <div class="panel dock"><h3>Doca · pedidos sem carro</h3><input class="fin" id="qY" style="margin-top:10px" placeholder="Filtrar por unidade ou pedido…" aria-label="Filtrar doca"><div class="filters" id="filters"></div><div id="dock"></div><p class="hist">Arraste o pedido para um veículo, dê dois cliques para mandar ao carro com mais espaço, ou escolha o carro na lista do cartão. Soltar em um veículo disponível já inicia a viagem.</p></div>
+    <div>
+      <div class="bar-t"><h2>Veículos no pátio</h2><span class="sp"></span><span class="hist" id="yinfo"></span></div>
+      <div class="trucks" id="trucks"></div>
+    </div>
+  </div>
+</section>
+<section class="view" id="disp"><div class="bar-t"><h2>Despachados</h2><div id="dispFleet" class="legend sp"></div></div><div id="dispList"></div></section>
+<section class="view" id="tower"><div class="bar-t"><h2>Torre de controle</h2></div><div id="routes"></div></section>
+<section class="view" id="cad"><div class="bar-t"><h2>Cadastros</h2></div><div class="cads" id="cads"></div></section>
+</main>
+<section id="print"></section>
+<dialog id="dlg"></dialog>
+<div id="toast" role="status"></div>
+<input type="file" id="fimp" accept=".json,application/json" hidden>
+<script>
+const LS='frotashow.v2';
+const MACROS={GH:'--gh',CEAF:'--ceaf',CESAF:'--cesaf',Judicial:'--jud'};
+const CATS=['Material','Medicamento','Temp. controlada','Portaria 344'];
+const MODELS={'Fiorino':{cap:60,w:90},'VUC':{cap:200,w:130},'Baú 3/4':{cap:400,w:170},'Toco':{cap:600,w:210}};
+const ROLES={mot:'Motoristas',aux:'Auxiliares',conf:'Conferentes',docs:'Documentação'};
+const pad=n=>String(n).padStart(2,'0');
+const iso=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const dt=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d);};
+const fmt=s=>s.split('-').reverse().slice(0,2).join('/');
+const fmtL=s=>s.split('-').reverse().join('/');
+const hm=()=>new Date().toTimeString().slice(0,5);
+const nowStr=()=>new Date().toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
+const brl=v=>(v||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL',maximumFractionDigits:0});
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $=s=>document.querySelector(s),$$=s=>document.querySelectorAll(s);
+const col=m=>`var(${MACROS[m]||'--gh'})`;
+const sum=(l,k)=>l.reduce((a,o)=>a+(o[k]||0),0);
+
+function seed(){
+ const mk=(id,date,dest,cat,macro,st,pct,vol,val,crit)=>({id,date,dest,cat,macro,st,pct,vol,val,crit:!!crit,truck:null});
+ return {v:2,
+ units:['CRES Fortaleza','CSM','HEMOCE Crato','HEMOCE Fortaleza','HEMOCE Iguatu','HEMOCE Quixadá','HEMOCE Sobral','HIAS','HIAS NUTRI','HMCASG','HMJMA','HSJ','HSMM','HUC','Mandado 14','SAMU','SVO'],
+ crew:{mot:['Ruan','Ronaldo','Rodrigo','Cláudio'],aux:['Davi','Marcos','Lucas','Iara'],conf:['Thiago','Ane','Paulo'],docs:['Fernanda','Carlos']},
+ fleet:[{plate:'STB-8G83',model:'Baú 3/4'},{plate:'SDR-8H18',model:'VUC'},{plate:'SSS-9D65',model:'Toco'},{plate:'SWC-0E04',model:'Fiorino'}],
+ orders:[
+ mk('202298675','2026-11-13','HIAS NUTRI','Material','GH','Expedição',100,12,4938),
+ mk('202298676','2026-11-13','HIAS NUTRI','Material','GH','Expedição',100,47,19473),
+ mk('202298938','2026-11-13','CSM','Material','GH','Expedição',100,5,9848),
+ mk('202299020','2026-11-13','HMJMA','Material','GH','Expedição',100,1,152617),
+ mk('202298957','2026-11-13','HEMOCE Fortaleza','Medicamento','CEAF','Expedição',100,1,800),
+ mk('202298954','2026-11-13','HEMOCE Crato','Medicamento','CEAF','Expedição',100,7,17621),
+ mk('202298964','2026-11-13','HEMOCE Quixadá','Medicamento','CEAF','Expedição',100,1,365),
+ mk('202299039','2026-11-13','CRES Fortaleza','Material','GH','Expedição',100,1,64,1),
+ mk('202299053','2026-11-13','HIAS','Temp. controlada','CESAF','Confirmada',100,14,16951,1),
+ mk('202299092','2026-11-13','HUC','Portaria 344','GH','Confirmada',100,4,2083,1),
+ mk('202299018','2026-11-13','HMJMA','Material','GH','Picking',70,47,19473),
+ mk('202298781','2026-11-16','SVO','Material','GH','Expedição',100,3,4938),
+ mk('202299554','2026-11-16','SAMU','Material','GH','Expedição',100,9,7500),
+ mk('202299698','2026-11-16','HSMM','Material','GH','Expedição',100,12,35784),
+ mk('202299794','2026-11-17','HMCASG','Material','GH','Expedição',100,6,19021),
+ mk('202298846','2026-11-12','HSJ','Material','GH','Expedição',100,2,136337),
+ mk('202298952','2026-11-12','HSJ','Medicamento','CEAF','Expedição',100,1,42302),
+ mk('202299300','2026-11-18','Mandado 14','Medicamento','Judicial','Expedição',100,2,6500)],
+ trucks:[
+ {id:'VG-20261113-01',date:'2026-11-13',plate:'STB-8G83',model:'Baú 3/4',driver:'Ruan',aux:'Davi',aux2:'Iara',stops:{}},
+ {id:'VG-20261113-02',date:'2026-11-13',plate:'SDR-8H18',model:'VUC',driver:'Rodrigo',aux:'Marcos',aux2:'Lucas',stops:{}}]};
+}
+let S;try{S=JSON.parse(localStorage.getItem(LS));}catch(e){}
+if(!S||!S.orders||!S.trucks)S=seed();
+let saveOk=true;
+function save(){try{localStorage.setItem(LS,JSON.stringify(S));saveOk=true;}catch(e){saveOk=false;}}
+
+const TODAY=iso(new Date());
+let sel=TODAY,vm={y:dt(sel).getFullYear(),m:dt(sel).getMonth()},view='cal',filter='Todos';
+const dayOrders=d=>S.orders.filter(o=>o.date===d);
+const tripOrders=t=>S.orders.filter(o=>o.truck===t.id);
+const cap=t=>(MODELS[t.model]||{cap:100}).cap;
+function route(t){
+ const stops=[...new Set(tripOrders(t).map(o=>o.dest))],d=t.stops=t.stops||{};
+ const pts=[{k:'__out',nm:'CD RV Ímola',sub:'saída',f:['out']},...stops.map(s=>({k:s,nm:s,f:['in','out']})),{k:'__ret',nm:'CD RV Ímola',sub:'retorno',f:['in']}];
+ const done=p=>p.f.every(k=>d[p.k]&&d[p.k][k]),cur=pts.findIndex(p=>!done(p));
+ return {pts,done,cur,d,n:pts.filter(done).length};
+}
+function status(t){
+ if(!t.disp)return['Em montagem','','mont'];
+ const r=route(t);
+ if(r.cur===-1)return['Concluída','ok','fim'];
+ if(!(r.d.__out&&r.d.__out.out))return['Aguardando saída','','wait'];
+ return['Em rota','no','rota'];
+}
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('on'),2600);}
+function opts(list,cur,empty){const l=list.slice();if(cur&&!l.includes(cur))l.push(cur);
+ return (empty!=null?`<option value="">${empty}</option>`:'')+l.map(c=>`<option${c===cur?' selected':''}>${esc(c)}</option>`).join('');}
+function setSel(d){if(!d)return;sel=d;const x=dt(d);vm={y:x.getFullYear(),m:x.getMonth()};render();}
+
+/* ---------- topo ---------- */
+function renderHead(){
+ $$('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===view));
+ $$('.view').forEach(v=>v.classList.toggle('on',v.id===view));
+ $('#dsel').value=sel;
+ $('#dlabel').textContent=dt(sel).toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'})+(sel===TODAY?' · hoje':'');
+ const os=dayOrders(sel),ts=S.trucks.filter(t=>t.date===sel),free=os.filter(o=>!o.truck).length,disp=ts.filter(t=>t.disp);
+ const k=(n,l,al)=>`<div class="kpi${al?' al':''}"><b>${n}</b><span>${l}</span></div>`;
+ $('#kpis').innerHTML=k(os.length,'pedidos')+k(new Set(os.map(o=>o.dest)).size,'unidades')+k(sum(os,'vol'),'volumes')+k(free,'sem carro',free>0)+k(os.filter(o=>o.crit).length,'críticos')+k(disp.length+'/'+ts.length,'viagens desp.')+k(brl(sum(os,'val')),'valor');
+ $('#cYard').textContent=free||'';$('#cDisp').textContent=disp.length||'';
+ $('#cTower').textContent=disp.filter(t=>status(t)[2]!=='fim').length||'';
+}
+
+/* ---------- calendário ---------- */
+function renderCal(){
+ $('#legend').innerHTML=Object.keys(MACROS).map(m=>`<span><i class="dot" style="background:${col(m)}"></i>${m}</span>`).join('')+'<span>número = unidades no dia</span>';
+ $('#mtitle').textContent=new Date(vm.y,vm.m,1).toLocaleDateString('pt-BR',{month:'long',year:'numeric'}).replace(/^./,c=>c.toUpperCase());
+ const first=new Date(vm.y,vm.m,1).getDay(),dim=new Date(vm.y,vm.m+1,0).getDate(),cells=Math.ceil((first+dim)/7)*7,q=$('#qC').value.toLowerCase();
+ let h=['dom','seg','ter','qua','qui','sex','sáb'].map(d=>`<div class="h">${d}</div>`).join('');
+ for(let i=0;i<cells;i++){
+  const d=new Date(vm.y,vm.m,1+i-first),s=iso(d),os=dayOrders(s).filter(o=>(o.dest+o.id).toLowerCase().includes(q)),by={};
+  os.forEach(o=>(by[o.macro]=by[o.macro]||new Set()).add(o.dest));
+  const free=os.filter(o=>!o.truck).length;
+  h+=`<button class="day${d.getMonth()!==vm.m?' out':''}${d.getDay()%6===0?' we':''}${s===sel?' sel':''}${s===TODAY?' today':''}" data-act="day" data-d="${s}" aria-label="${fmtL(s)}, ${os.length} pedidos">
+  <span class="top"><span class="n">${d.getDate()}</span>${free?`<span class="fr" title="${free} pedidos sem carro">${free}</span>`:''}</span>
+  <span class="bdg">${Object.keys(MACROS).filter(m=>by[m]).map(m=>`<span class="badge" style="background:${col(m)}" title="${m}: ${by[m].size} unidades">${by[m].size}</span>`).join('')}</span></button>`;
+ }
+ $('#grid').innerHTML=h;
+ const os=dayOrders(sel).filter(o=>(o.dest+o.id).toLowerCase().includes(q));
+ $('#dtitle').textContent='Pedidos de '+fmtL(sel);
+ $('#detail').innerHTML=os.length?`<table class="tbl"><thead><tr><th>Pedido</th><th>Destino</th><th>Vol. · Valor</th><th>Separação</th><th>Veículo</th><th>Conferência</th><th></th></tr></thead><tbody>`+
+ Object.keys(MACROS).map(m=>{const l=os.filter(o=>o.macro===m);if(!l.length)return'';
+  return `<tr class="grp" style="--c:${col(m)}"><td colspan="7">${m} · ${new Set(l.map(o=>o.dest)).size} unidades · ${l.length} pedidos · ${sum(l,'vol')} vol.</td></tr>`+
+  l.map(o=>{const t=S.trucks.find(t=>t.id===o.truck),w=o.st==='Aguardando CLIF';
+   return `<tr><td class="nw"><span class="oid">#${esc(o.id)}</span><br><small>${esc(o.cat)}${o.sec?' · '+esc(o.sec):''}</small></td><td><b>${esc(o.dest)}</b>${o.crit?' <span class="pill">⚠ crítico</span>':''}</td><td class="nw">${w?'—':`<b>${o.vol}</b> vol.<br><small>${brl(o.val)}</small>`}</td><td><span class="pill ${o.pct>=100?'ok':w?'nt':''}">${w?'aguardando CLIF':o.pct+'% · '+esc(o.st)}</span></td>
+   <td>${t?`<b>${esc(t.plate)}</b><br><small>${esc(t.driver)}${t.disp?' · despachado':''}</small>`:'<span class="pill no">sem carro</span>'}</td><td>${o.conf?`<span class="ok">${esc(o.conf)}</span><br><small>${esc(o.confAt||'')}</small>`:'—'}</td>
+   <td><div class="acts"><button class="btn alt sm" data-act="resched" data-id="${esc(o.id)}">Reagendar</button><button class="btn dng sm" data-act="delOrder" data-id="${esc(o.id)}" title="Excluir pedido" aria-label="Excluir pedido ${esc(o.id)}">✕</button></div>${(o.hist||[]).map(h=>`<div class="hist">↪ ${esc(h)}</div>`).join('')}</td></tr>`;}).join('');}).join('')+'</tbody></table>'
+ :`<p class="empty">Nenhuma entrega agendada para ${fmtL(sel)}.</p>`;
+}
+
+/* ---------- pátio ---------- */
+function truckSVG(m,pct){
+ const w=(MODELS[m]||{w:150}).w,box=w-40,p=Math.min(pct,1);
+ return `<svg viewBox="0 0 250 84" role="img" aria-label="${esc(m)}, ${Math.round(pct*100)}% ocupado"><rect x="4" y="10" width="${box+8}" height="52" rx="5" fill="#fff" stroke="#14263a" stroke-width="3"/>
+ <rect x="8" y="${58-44*p}" width="${box}" height="${44*p}" rx="3" fill="${pct>1?'#d64545':'#ffc20e'}"/>
+ <path d="M${box+14} 24h24l14 18v20h-38z" fill="#00964b" stroke="#14263a" stroke-width="3"/><rect x="${box+20}" y="29" width="16" height="12" fill="#bfe3f7"/>
+ <circle cx="${box*0.25+10}" cy="68" r="9" fill="#14263a"/><circle cx="${box+36}" cy="68" r="9" fill="#14263a"/><circle cx="${box*0.25+10}" cy="68" r="3" fill="#fff"/><circle cx="${box+36}" cy="68" r="3" fill="#fff"/></svg>`;
+}
+function freeDriver(){const bd=S.trucks.filter(t=>t.date===sel&&status(t)[2]!=='fim').map(t=>t.driver);return S.crew.mot.find(m=>!bd.includes(m))||'';}
+function createTrip(plate){const f=S.fleet.find(f=>f.plate===plate);if(!f)return null;
+ const pre=`VG-${sel.replace(/-/g,'')}-`,n=Math.max(0,...S.trucks.filter(t=>t.id.startsWith(pre)).map(t=>+t.id.slice(pre.length)))+1;
+ const t={id:pre+pad(n),date:sel,plate,model:f.model,driver:freeDriver(),aux:'',aux2:'',docResp:'',valResp:'',stops:{}};S.trucks.push(t);return t;}
+/* um cartão por veículo da frota: em montagem, em rota ou disponível (inclusive depois de retornar ao CD) */
+function yardSlots(){
+ const day=S.trucks.filter(t=>t.date===sel),out=[];
+ const plates=[...new Set([...S.fleet.map(f=>f.plate),...day.map(t=>t.plate)])];
+ plates.forEach(p=>{const ts=day.filter(t=>t.plate===p),mont=ts.filter(t=>!t.disp),run=ts.filter(t=>t.disp&&status(t)[2]!=='fim'),f=S.fleet.find(f=>f.plate===p);
+  mont.forEach(t=>out.push({k:'mont',t}));run.forEach(t=>out.push({k:'run',t}));
+  if(!mont.length&&!run.length&&f)out.push({k:'free',f,fim:ts.length});});
+ return out;}
+function renderYard(){
+ const q=$('#qY').value.toLowerCase(),slots=yardSlots(),ts=slots.filter(s=>s.k==='mont').map(s=>s.t),fr=slots.filter(s=>s.k==='free').map(s=>s.f),nr=slots.filter(s=>s.k==='run').length;
+ const free=dayOrders(sel).filter(o=>!o.truck),list=free.filter(o=>(filter==='Todos'||o.macro===filter||(filter==='Críticos'&&o.crit))&&(o.dest+o.id).toLowerCase().includes(q));
+ $('#filters').innerHTML=['Todos',...Object.keys(MACROS),'Críticos'].map(f=>`<button class="chip${f===filter?' on':''}" data-act="filter" data-f="${f}">${f}</button>`).join('');
+ const tg=ts.map(t=>`<option value="${t.id}">${esc(t.plate)}${t.driver?' · '+esc(t.driver):''}</option>`).join('')+fr.map(f=>`<option value="new:${esc(f.plate)}">${esc(f.plate)} · ${esc(f.model)} (disponível)</option>`).join('');
+ $('#dock').innerHTML=list.length?list.map(o=>`<div class="card${o.crit?' crit':''}" draggable="true" data-id="${esc(o.id)}" style="--c:${col(o.macro)}">
+  <div class="t"><span class="oid">#${esc(o.id)}</span><span>${o.st==='Aguardando CLIF'?'—':o.vol+' vol.'}</span></div>
+  <div class="t"><span>${esc(o.dest)}</span></div>
+  <div class="m"><span>${esc(o.macro)} · ${esc(o.cat)}</span><span>${brl(o.val)}</span></div>
+  <div class="m">${o.crit?'<span class="pill">⚠ crítico</span>':''}<span class="pill ${o.pct>=100?'ok':'nt'}">${o.st==='Aguardando CLIF'?'aguardando CLIF':'separação '+o.pct+'% · '+esc(o.st)}</span></div>
+  ${tg?`<select data-ch="assign" data-id="${esc(o.id)}" aria-label="Colocar pedido ${esc(o.id)} em um carro"><option value="">Colocar em…</option>${tg}</select>`:''}</div>`).join('')
+  :`<p class="empty">${free.length?'Nenhum pedido com esse filtro.':dayOrders(sel).length?'Todos os pedidos deste dia já têm carro. ✓':'Sem pedidos neste dia.'}</p>`;
+ $('#yinfo').textContent=`${fr.length} disponíveis · ${ts.length} em montagem · ${nr} em rota`;
+ const C=S.crew;
+ $('#trucks').innerHTML=slots.length?slots.map(s=>{
+  if(s.k==='free'){const f=s.f;
+   return `<article class="truck free" data-new="${esc(f.plate)}"><div class="top"><span class="plate">${esc(f.plate)}</span><span class="pill ok">Disponível</span><small style="margin-left:auto">${esc(f.model)} · ${(MODELS[f.model]||{cap:100}).cap} vol.</small></div>
+   <div class="rt">${s.fim?`De volta ao CD · ${s.fim} viagem${s.fim>1?'s':''} concluída${s.fim>1?'s':''} neste dia`:'No pátio, sem viagem neste dia'}</div>${truckSVG(f.model,0)}
+   <p class="empty">Arraste pedidos para cá para iniciar uma viagem</p><button class="btn alt wide" data-act="startTrip" data-p="${esc(f.plate)}">Iniciar viagem</button></article>`;}
+  const t=s.t,os=tripOrders(t),vol=sum(os,'vol'),c=cap(t),pct=vol/c,g={};
+  os.forEach(o=>(g[o.dest]=g[o.dest]||[]).push(o));
+  if(s.k==='run'){const r=route(t),st=status(t);
+   return `<article class="truck run"><div class="top"><span class="plate">${esc(t.plate)}</span><span class="pill ${st[1]}">${st[0]}</span><small style="margin-left:auto">${t.id}</small></div>
+   <div class="rt">${esc([t.driver,t.aux,t.aux2].filter(Boolean).join(' + '))} · ${os.length} pedidos · ${vol} vol. · ${r.n}/${r.pts.length} pontos</div>${truckSVG(t.model,pct)}
+   <p class="empty">Fica disponível aqui quando o retorno ao CD for registrado.</p><button class="btn alt wide" data-act="nav" data-v="tower">Acompanhar na Torre</button></article>`;}
+  const f=(l,k,list,empty)=>`<label for="${t.id}_${k}">${l}</label><select id="${t.id}_${k}" data-ch="trip" data-t="${t.id}" data-k="${k}">${opts(list,t[k],empty)}</select>`;
+  const vs=fr.concat([{plate:t.plate,model:t.model}]);
+  return `<article class="truck" data-t="${t.id}"><div class="top"><span class="plate">${esc(t.plate)}</span><span class="pill">Em montagem</span><small>${t.id}</small><button class="lnk r" style="margin-left:auto" data-act="delTrip" data-id="${t.id}">Excluir viagem</button></div>
+  <div class="rt">CD RV Ímola → ${Object.keys(g).map(esc).join(' → ')||'…'} → CD RV Ímola</div>${truckSVG(t.model,pct)}
+  <div class="meter ${pct>1?'full':pct>.8?'mid':''}"><i style="width:${Math.min(pct,1)*100}%"></i></div>
+  <div class="stats"><span>${vol}/${c} vol. · ${Math.round(pct*100)}% · ${Object.keys(g).length} paradas</span><b>${brl(sum(os,'val'))}</b></div>
+  ${pct>1?`<div class="alert">Acima da capacidade em ${vol-c} volumes</div>`:''}
+  <div class="g2"><label for="${t.id}_plate">Veículo</label><select id="${t.id}_plate" data-ch="trip" data-t="${t.id}" data-k="plate">${vs.map(v=>`<option value="${esc(v.plate)}"${v.plate===t.plate?' selected':''}>${esc(v.plate)} · ${esc(v.model)}</option>`).join('')}</select>
+  ${f('Motorista','driver',C.mot,'Selecione')}${f('Auxiliar 1','aux',C.aux,'—')}${f('Auxiliar 2','aux2',C.aux,'—')}${f('Documentação','docResp',C.docs,'Selecione')}${f('Validação','valResp',C.conf.concat(C.docs),'Selecione')}</div>
+  <div class="load">${os.length?Object.entries(g).map(([d,l])=>`<div class="grp"><span>${esc(d)}</span><span class="mut">${l.length} ped. · ${sum(l,'vol')} vol.</span></div>`+l.map(o=>`<div class="it"><span><span class="oid">#${esc(o.id)}</span> ${o.vol} vol.${o.pct<100?` <span class="pill">${o.pct}%</span>`:''}</span><span><select data-ch="conf" data-id="${esc(o.id)}" aria-label="Conferente do pedido ${esc(o.id)}">${opts(C.conf,o.conf,'Conferente')}</select><input type="time" class="tm-in" data-ch="confAt" data-id="${esc(o.id)}" value="${esc(o.confAt||'')}" aria-label="Hora da conferência"><button class="lnk r" data-act="rm" data-id="${esc(o.id)}">tirar</button></span></div>`).join('')).join(''):'<p class="empty">Arraste pedidos para cá</p>'}</div>
+  <button class="btn wide" data-act="dispatch" data-id="${t.id}">Despachar viagem</button>${(t.log||[]).map(l=>`<div class="hist">↪ ${esc(l)}</div>`).join('')}</article>`;
+ }).join(''):`<p class="empty panel">Nenhum veículo cadastrado. Adicione em Cadastros.</p>`;
+ $$('#dock .card').forEach(c=>{
+  c.ondragstart=e=>{e.dataTransfer.setData('text/plain',c.dataset.id);c.classList.add('drag');};
+  c.ondragend=()=>c.classList.remove('drag');
+  c.ondblclick=e=>{if(e.target.closest('select'))return;
+   const best=ts.map(t=>[cap(t)-sum(tripOrders(t),'vol'),t.id]).sort((a,b)=>b[0]-a[0])[0]||fr.map(f=>[(MODELS[f.model]||{cap:100}).cap,'new:'+f.plate]).sort((a,b)=>b[0]-a[0])[0];
+   if(best)assign(c.dataset.id,best[1]);else toast('Nenhum veículo disponível no pátio agora.');};
+ });
+ $$('#trucks .truck:not(.run)').forEach(t=>{
+  t.ondragover=e=>{e.preventDefault();t.classList.add('over');};
+  t.ondragleave=()=>t.classList.remove('over');
+  t.ondrop=e=>{e.preventDefault();assign(e.dataTransfer.getData('text/plain'),t.dataset.t||'new:'+t.dataset.new);};
+ });
+}
+function assign(oid,tid){const o=S.orders.find(o=>o.id===oid);if(!o)return;
+ if(tid&&tid.startsWith('new:')){const t=createTrip(tid.slice(4));tid=t&&t.id;}
+ o.truck=tid||null;if(!tid){o.conf='';o.confAt='';}commit();}
+
+/* ---------- despachados ---------- */
+function renderDisp(){
+ const ts=S.trucks.filter(t=>t.date===sel&&t.disp);
+ $('#dispFleet').innerHTML=S.fleet.map(f=>{const m=S.trucks.filter(t=>t.date===sel&&t.plate===f.plate).map(t=>status(t)[2]);
+  const s=m.includes('rota')?['Em rota','no']:m.includes('wait')?['Aguardando saída','']:m.includes('mont')?['Em montagem','']:m.length?['Retornou','ok']:['Disponível','ok'];
+  return `<span class="pill ${s[1]}">${esc(f.plate)} · ${esc(f.model)}: ${s[0]}</span>`;}).join('');
+ $('#dispList').innerHTML=ts.length?ts.map(t=>{const os=tripOrders(t),st=status(t);
+  return `<article class="panel route"><div class="rh"><span class="plate">${esc(t.plate)}</span><h3>${esc(t.model)}</h3><span class="pill ${st[1]}">${st[0]}</span><small>${t.id} · despachada ${esc(t.dispAt)}</small><span style="margin-left:auto"></span><button class="btn alt sm" data-act="print" data-id="${t.id}">Imprimir romaneio</button><button class="btn alt sm" data-act="unlock" data-id="${t.id}">Liberar edição</button></div>
+  <p style="margin:10px 0">Motorista <b>${esc(t.driver)}</b> · Auxiliares <b>${esc([t.aux,t.aux2].filter(Boolean).join(' e ')||'—')}</b> · Documentação <b>${esc(t.docResp)}</b> · Validação <b>${esc(t.valResp)}</b> · <b>${sum(os,'vol')} vol.</b> · <b>${brl(sum(os,'val'))}</b></p>
+  <div class="tw"><table class="tbl"><thead><tr><th>Pedido</th><th>Destino</th><th>Categoria</th><th>Vol.</th><th>Valor</th><th>Conferente</th><th>Hora</th></tr></thead><tbody>${os.map(o=>`<tr><td class="nw"><span class="oid">#${esc(o.id)}</span></td><td>${esc(o.dest)}${o.crit?' <span class="pill">⚠</span>':''}</td><td>${esc(o.cat)}</td><td>${o.vol}</td><td>${brl(o.val)}</td><td>${esc(o.conf)}</td><td>${esc(o.confAt)}</td></tr>`).join('')}</tbody></table></div>${(t.log||[]).map(l=>`<div class="hist">↪ ${esc(l)}</div>`).join('')}</article>`;}).join('')
+  :`<p class="empty panel">Nenhum caminhão despachado em ${fmtL(sel)}.</p>`;
+}
+
+/* ---------- torre ---------- */
+function renderTower(){
+ const ts=S.trucks.filter(t=>t.date===sel&&t.disp);
+ $('#routes').innerHTML=ts.length?ts.map(t=>{const r=route(t);
+  return `<article class="panel route" data-t="${t.id}"><div class="rh"><span class="plate">${esc(t.plate)}</span><h3>${esc([t.driver,t.aux,t.aux2].filter(Boolean).join(' + '))}</h3><span class="pill" data-st></span><small data-pg></small><span style="margin-left:auto"></span><button class="btn sm" data-act="towerNow" data-id="${t.id}"></button></div>
+  <div class="track">${r.pts.map(p=>`<div class="stop"><div class="pt"></div><div class="nm">${esc(p.nm)}${p.sub?`<br><small>${p.sub}</small>`:''}</div>${p.f.map(k=>`<label>${k==='in'?'Chegada':'Saída'}<br><input type="time" class="tm-in" data-ch="stop" data-t="${t.id}" data-s="${esc(p.k)}" data-k="${k}" value="${esc((r.d[p.k]||{})[k]||'')}"></label>`).join('')}</div>`).join('')}</div></article>`;}).join('')
+  :`<p class="empty panel">Nenhuma viagem despachada em ${fmtL(sel)}. Despache os caminhões no Pátio de carga.</p>`;
+ paintTower();
+}
+function nextField(r){if(r.cur<0)return null;const p=r.pts[r.cur],k=p.f.find(k=>!(r.d[p.k]&&r.d[p.k][k]));return {p,k};}
+function paintTower(){$$('#routes .route').forEach(el=>{const t=S.trucks.find(t=>t.id===el.dataset.t),r=route(t),st=status(t),nf=nextField(r);
+ el.querySelectorAll('.stop').forEach((e,i)=>{const dn=r.done(r.pts[i]);e.classList.toggle('done',dn);e.classList.toggle('now',i===r.cur);e.querySelector('.pt').textContent=dn?'✓':i===r.cur?'🚚':'';});
+ const p=el.querySelector('[data-st]');p.textContent=st[0];p.className='pill '+st[1];
+ el.querySelector('[data-pg]').textContent=`${r.n}/${r.pts.length} pontos concluídos`;
+ const b=el.querySelector('[data-act=towerNow]');b.hidden=!nf;if(nf)b.textContent=`Registrar agora: ${nf.k==='in'?'chegada em':'saída de'} ${nf.p.nm}`;});}
+
+/* ---------- cadastros ---------- */
+function renderCad(){
+ const li=(txt,list,i)=>`<li><span>${txt}</span><button class="lnk r" data-act="rmCad" data-l="${list}" data-i="${i}" aria-label="Remover">remover</button></li>`;
+ $('#cads').innerHTML=`<div class="panel"><div class="rh"><h3>Veículos</h3><button class="btn sm" style="margin-left:auto" data-act="addVeh">+ Veículo</button></div><ul>${S.fleet.map((v,i)=>li(`<b>${esc(v.plate)}</b> · ${esc(v.model)} <small>(${(MODELS[v.model]||{cap:'?'}).cap} vol.)</small>`,'fleet',i)).join('')}</ul></div>`+
+ Object.entries(ROLES).map(([k,l])=>`<div class="panel"><div class="rh"><h3>${l}</h3><button class="btn sm" style="margin-left:auto" data-act="addCrew" data-l="${k}">+ Pessoa</button></div><ul>${S.crew[k].map((n,i)=>li(esc(n),k,i)).join('')}</ul></div>`).join('')+
+ `<div class="panel"><div class="rh"><h3>Unidades de destino</h3><button class="btn sm" style="margin-left:auto" data-act="addUnit">+ Unidade</button></div><ul>${S.units.map((n,i)=>li(esc(n),'units',i)).join('')}</ul></div>
+ <div class="panel"><h3>Dados</h3><p class="hist" style="margin:8px 0">${saveOk?'Tudo é salvo automaticamente <b>neste navegador</b>. Para usar em outro computador ou guardar uma cópia, exporte o backup.':'<span class="no">Este navegador bloqueou o salvamento automático. Exporte o backup antes de fechar.</span>'}</p><div class="acts"><button class="btn alt sm" data-act="exp">Exportar backup</button><button class="btn alt sm" data-act="imp">Importar backup</button><button class="btn dng sm" data-act="reset">Restaurar dados de exemplo</button></div></div>`;
+}
+
+function render(){renderHead();renderCal();renderYard();renderDisp();renderTower();renderCad();}
+function commit(){save();render();}
+
+/* ---------- diálogos ---------- */
+function form(title,fields,ok,okLabel){
+ const d=$('#dlg');
+ d.innerHTML=`<form id="ff"><h3>${esc(title)}</h3>`+fields.map(f=>f.t==='note'?`<p class="hist">${f.l}</p>`:f.t==='chk'?`<label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="f_${f.k}"${f.v?' checked':''}>${f.l}</label>`:`<label for="f_${f.k}">${f.l}</label>`+(f.opts?`<select id="f_${f.k}">${f.opts.map(o=>{const[v,l]=Array.isArray(o)?o:[o,o];return `<option value="${esc(v)}"${v===f.v?' selected':''}>${esc(l)}</option>`;}).join('')}</select>`:f.t==='area'?`<textarea id="f_${f.k}" rows="${f.rows||2}" placeholder="${esc(f.ph||'')}"></textarea>`:`<input id="f_${f.k}" type="${f.t||'text'}" value="${esc(f.v||'')}" placeholder="${esc(f.ph||'')}">`)).join('')+`<p class="no" id="ferr" role="alert"></p><div class="act"><button type="button" class="btn alt" id="fc">Cancelar</button><button class="btn">${okLabel||'Salvar'}</button></div></form>`;
+ d.showModal();$('#fc').onclick=()=>d.close();
+ $('#ff').onsubmit=e=>{e.preventDefault();const v={};for(const f of fields){if(f.t==='note')continue;const el=$('#f_'+f.k);v[f.k]=f.t==='chk'?el.checked:el.value.trim();if(f.req&&!v[f.k]){$('#ferr').textContent='Preencha: '+f.l;return;}}
+  const r=ok(v);if(typeof r==='string'){$('#ferr').textContent=r;return;}d.close();commit();};
+}
+function msg(t){const d=$('#dlg');d.innerHTML=`<p>${esc(t)}</p><div class="act"><button class="btn" id="fc">OK</button></div>`;d.showModal();$('#fc').onclick=()=>d.close();}
+function ask(t,label,fn){form(t,[],()=>{fn();},label);}
+
+function parseDate(s){s=(s||'').trim();const m=s.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2,4})$/);if(m)return `${m[3].length===2?'20'+m[3]:m[3]}-${pad(m[2])}-${pad(m[1])}`;return /^\d{4}-\d{2}-\d{2}$/.test(s)?s:null;}
+const num=s=>parseFloat(String(s||'').replace(/[^\d,.-]/g,'').replace(/\.(?=\d{3})/g,'').replace(',','.'))||0;
+function printTrip(t){const os=tripOrders(t),g=[...new Set(os.map(o=>o.dest))];
+ $('#print').innerHTML=`<h2>Romaneio de expedição · ${t.id}</h2><p>CD RV Ímola CE · ${fmtL(t.date)} · despachada ${esc(t.dispAt)}<br>Veículo <b>${esc(t.plate)}</b> (${esc(t.model)}) · Motorista <b>${esc(t.driver)}</b> · Auxiliares <b>${esc([t.aux,t.aux2].filter(Boolean).join(' e ')||'—')}</b><br>Documentação <b>${esc(t.docResp)}</b> · Validação <b>${esc(t.valResp)}</b></p>
+ <table><thead><tr><th>#</th><th>Destino</th><th>Pedido</th><th>Categoria</th><th>Vol.</th><th>Valor</th><th>Conferente</th><th>Recebido por / hora</th></tr></thead><tbody>${os.map(o=>`<tr><td>${g.indexOf(o.dest)+1}</td><td>${esc(o.dest)}</td><td>${esc(o.id)}</td><td>${esc(o.cat)}</td><td>${o.vol}</td><td>${brl(o.val)}</td><td>${esc(o.conf)} ${esc(o.confAt)}</td><td></td></tr>`).join('')}</tbody></table>
+ <p><b>Total:</b> ${g.length} paradas · ${os.length} pedidos · ${sum(os,'vol')} volumes · ${brl(sum(os,'val'))}</p><div class="sig"><div>Motorista</div><div>Conferência</div><div>Validação</div></div>`;
+ window.print();
+}
+
+/* ---------- ações ---------- */
+const ACT={
+ nav:d=>{view=d.v;render();window.scrollTo(0,0);},
+ day:d=>setSel(d.d),
+ dstep:d=>{const x=dt(sel);x.setDate(x.getDate()+ +d.n);setSel(iso(x));},
+ mstep:d=>{const x=new Date(vm.y,vm.m+ +d.n,1);vm={y:x.getFullYear(),m:x.getMonth()};renderCal();},
+ today:()=>setSel(TODAY),
+ filter:d=>{filter=d.f;renderYard();},
+ addOrder:()=>{if(!S.units.length)return msg('Cadastre uma unidade de destino primeiro.');
+  form('Novo pedido',[{k:'id',l:'Número do pedido',req:1},{k:'sec',l:'Pedido secundário (opcional)'},{k:'dest',l:'Destino (unidade)',opts:S.units},{k:'date',l:'Data de expedição',t:'date',v:sel,req:1},{k:'macro',l:'Macro-projeto',opts:Object.keys(MACROS)},{k:'cat',l:'Categoria',opts:CATS},{k:'vol',l:'Volumes (deixe vazio para aguardar o CLIF)',t:'number'},{k:'val',l:'Valor em R$ (opcional)',t:'number'},{k:'crit',l:'Pedido crítico',t:'chk'}],v=>{
+  if(S.orders.some(o=>o.id===v.id))return 'Esse pedido já existe.';
+  const vol=Math.max(0,Math.round(+v.vol||0));
+  S.orders.push({id:v.id,sec:v.sec,date:v.date,dest:v.dest,cat:v.cat,macro:v.macro,st:vol?'Expedição':'Aguardando CLIF',pct:vol?100:0,vol,val:+v.val||0,crit:v.crit,truck:null});});},
+ paste:()=>form('Colar pedidos da planilha',[{t:'note',l:'Copie as linhas no Excel e cole abaixo. Colunas, nesta ordem: <b>Pedido · Data · Destino · Macro · Categoria · Volumes · Valor · Crítico (S/N)</b>. Só as três primeiras são obrigatórias.'},{k:'txt',l:'Linhas',t:'area',rows:8,req:1,ph:'202299900\t20/11/2026\tHIAS\tGH\tMaterial\t12\t4500\tN'}],v=>{
+  let ok=0,bad=0;
+  v.txt.split(/\r?\n/).filter(l=>l.trim()).forEach(l=>{const c=l.split(l.includes('\t')?'\t':';').map(x=>x.trim()),date=parseDate(c[1]);
+   if(!c[0]||!date||!c[2]||S.orders.some(o=>o.id===c[0])){bad++;return;}
+   const macro=Object.keys(MACROS).find(m=>m.toLowerCase()===(c[3]||'').toLowerCase())||'GH',vol=Math.round(num(c[5]));
+   if(!S.units.includes(c[2]))S.units.push(c[2]);
+   S.orders.push({id:c[0],date,dest:c[2],macro,cat:c[4]||'Material',vol,val:num(c[6]),crit:/^(s|sim|x|1)$/i.test(c[7]||''),st:vol?'Expedição':'Aguardando CLIF',pct:vol?100:0,truck:null});ok++;});
+  if(!ok)return 'Nenhuma linha válida. Confira a ordem das colunas e o formato da data (dd/mm/aaaa).';
+  setTimeout(()=>toast(`${ok} pedidos importados${bad?`, ${bad} linhas ignoradas (duplicadas ou incompletas)`:''}`));},'Importar'),
+ sync:()=>{const l=S.orders.filter(o=>o.st==='Aguardando CLIF');l.forEach(o=>{o.vol=1+Math.floor(Math.random()*20);o.val=Math.round(Math.random()*40000);o.pct=[100,100,70,33][Math.floor(Math.random()*4)];o.st=o.pct<100?'Picking':'Expedição';});commit();toast(l.length?`${l.length} pedidos atualizados (dados simulados)`:'Nenhum pedido aguardando o CLIF.');},
+ resched:d=>{const o=S.orders.find(o=>o.id===d.id),t=S.trucks.find(t=>t.id===o.truck);
+  if(t&&t.disp)return msg('Este pedido está em uma viagem despachada. Libere a edição da viagem antes de reagendar.');
+  form('Reagendar #'+o.id+' · '+o.dest,[{k:'date',l:'Data de expedição',t:'date',v:o.date,req:1},{k:'why',l:'Motivo (obrigatório ao mudar a data)',t:'area'},{k:'crit',l:'Pedido crítico',t:'chk',v:o.crit}],v=>{
+  if(v.date!==o.date){if(!v.why)return 'Informe o motivo da mudança de data.';
+   (o.hist=o.hist||[]).push(`${fmt(o.date)} → ${fmt(v.date)}: ${v.why} (${nowStr()})`);o.date=v.date;o.truck=null;o.conf='';o.confAt='';}
+  o.crit=v.crit;});},
+ delOrder:d=>{const o=S.orders.find(o=>o.id===d.id),t=S.trucks.find(t=>t.id===o.truck);
+  if(t&&t.disp)return msg('Este pedido está em uma viagem despachada e não pode ser excluído.');
+  ask(`Excluir o pedido #${o.id} (${o.dest})? Essa ação não pode ser desfeita.`,'Excluir',()=>{S.orders=S.orders.filter(x=>x!==o);});},
+ startTrip:d=>{createTrip(d.p);commit();},
+ delTrip:d=>{const t=S.trucks.find(t=>t.id===d.id),n=tripOrders(t).length;
+  ask(`Excluir a viagem ${t.id} (${t.plate})?${n?` Os ${n} pedidos voltam para a doca.`:''}`,'Excluir',()=>{tripOrders(t).forEach(o=>{o.truck=null;o.conf='';o.confAt='';});S.trucks=S.trucks.filter(x=>x!==t);});},
+ rm:d=>assign(d.id,null),
+ dispatch:d=>{const t=S.trucks.find(t=>t.id===d.id),os=tripOrders(t);
+  if(!os.length)return msg('Coloque ao menos um pedido no caminhão antes de despachar.');
+  if(os.some(o=>!o.conf||!o.confAt))return msg('Informe quem conferiu e o horário da conferência de cada pedido.');
+  if(!t.driver)return msg('Escolha o motorista da viagem.');
+  if(!t.docResp||!t.valResp)return msg('Escolha o responsável pela documentação e quem valida a viagem.');
+  const go=()=>{t.disp=true;t.dispAt=nowStr();setTimeout(()=>toast(`${t.plate} despachado`));},w=[];
+  const over=sum(os,'vol')-cap(t);if(over>0)w.push(`a carga passa da capacidade em ${over} volumes`);
+  const inc=os.filter(o=>o.pct<100);if(inc.length)w.push(`${inc.length} pedido(s) ainda sem separação completa (${inc.map(o=>'#'+o.id).join(', ')})`);
+  if(w.length)ask(`Atenção: ${w.join(' e ')}. Despachar mesmo assim?`,'Despachar',go);else{go();commit();}},
+ unlock:d=>{const t=S.trucks.find(t=>t.id===d.id);form('Liberar edição · '+t.plate,[{k:'why',l:'Motivo da liberação',t:'area',req:1}],v=>{t.disp=false;(t.log=t.log||[]).push(`liberada ${nowStr()}: ${v.why}`);},'Liberar');},
+ print:d=>printTrip(S.trucks.find(t=>t.id===d.id)),
+ towerNow:d=>{const t=S.trucks.find(t=>t.id===d.id),nf=nextField(route(t));if(!nf)return;(t.stops[nf.p.k]=t.stops[nf.p.k]||{})[nf.k]=hm();commit();},
+ addVeh:()=>form('Novo veículo',[{k:'plate',l:'Placa',req:1},{k:'model',l:'Modelo',opts:Object.keys(MODELS).map(m=>[m,`${m} · ${MODELS[m].cap} vol.`])}],v=>{const p=v.plate.toUpperCase();if(S.fleet.some(f=>f.plate===p))return 'Essa placa já está cadastrada.';S.fleet.push({plate:p,model:v.model});}),
+ addCrew:d=>form('Nova pessoa · '+ROLES[d.l],[{k:'name',l:'Nome',req:1}],v=>{if(S.crew[d.l].includes(v.name))return 'Esse nome já está na lista.';S.crew[d.l].push(v.name);}),
+ addUnit:()=>form('Nova unidade de destino',[{k:'name',l:'Nome da unidade',req:1}],v=>{if(S.units.includes(v.name))return 'Essa unidade já existe.';S.units.push(v.name);S.units.sort((a,b)=>a.localeCompare(b,'pt-BR'));}),
+ rmCad:d=>{const l=d.l==='fleet'?S.fleet:d.l==='units'?S.units:S.crew[d.l],x=l[d.i],nm=x.plate||x;
+  ask(`Remover “${nm}” dos cadastros? Viagens e pedidos já lançados não mudam.`,'Remover',()=>{l.splice(d.i,1);});},
+ exp:()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S,null,1)],{type:'application/json'}));a.download=`frotashow-backup-${TODAY}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);},
+ imp:()=>$('#fimp').click(),
+ reset:()=>ask('Apagar tudo o que foi lançado e voltar aos dados de exemplo? Essa ação não pode ser desfeita.','Restaurar exemplo',()=>{S=seed();}),
+};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(b&&ACT[b.dataset.act])ACT[b.dataset.act](b.dataset,b);});
+document.addEventListener('change',e=>{const el=e.target,d=el.dataset;
+ if(el.id==='dsel')return setSel(el.value);
+ if(d.ch==='assign')return assign(d.id,el.value);
+ if(d.ch==='trip'){const t=S.trucks.find(t=>t.id===d.t);t[d.k]=el.value;if(d.k==='plate'){t.model=(S.fleet.find(f=>f.plate===el.value)||t).model;return commit();}return save();}
+ if(d.ch==='conf'){const o=S.orders.find(o=>o.id===d.id);o.conf=el.value;if(el.value&&!o.confAt){o.confAt=hm();return commit();}return save();}
+ if(d.ch==='confAt'){S.orders.find(o=>o.id===d.id).confAt=el.value;return save();}
+ if(d.ch==='stop'){const t=S.trucks.find(t=>t.id===d.t);(t.stops[d.s]=t.stops[d.s]||{})[d.k]=el.value;save();paintTower();renderHead();}
+});
+$('#fimp').onchange=e=>{const f=e.target.files[0];if(!f)return;f.text().then(x=>{const j=JSON.parse(x);if(!j.orders||!j.trucks||!j.crew||!j.fleet)throw 0;S=j;S.units=S.units||[];commit();toast('Backup importado');}).catch(()=>msg('Arquivo inválido. Use um backup exportado pelo FrotaShow.'));e.target.value='';};
+$('#qC').oninput=renderCal;$('#qY').oninput=renderYard;
+render();
+</script>
+</body>
+</html>
