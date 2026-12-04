@@ -10,6 +10,10 @@ from flask import Flask, render_template, jsonify, request, send_from_directory
 
 app = Flask(__name__)
 
+# API do FrotaShow (pedidos, importação em massa, inconsistências)
+from frotashow_api import bp as frotashow_bp, pos_sync_async, autenticado as frotashow_autenticado
+app.register_blueprint(frotashow_bp)
+
 CHAVE_JSON = "chave_google.json"
 PLANILHA_URL = "https://docs.google.com/spreadsheets/d/11tMl509ya0kzIijINjv3KmhaWzTX5GzG6cCD5WEznwo/edit?gid=47982942#gid=47982942"
 
@@ -267,6 +271,10 @@ def solicitar_atualizacao():
     if tipo not in TIPOS_VALIDOS:
         return jsonify({"status": "error", "message": "Tipo de atualização inválido."}), 400
 
+    # a sincronização do FrotaShow dispara o robô no CLIF: só com login
+    if tipo == "pedidos" and not frotashow_autenticado():
+        return jsonify({"status": "error", "message": "Faça login no FrotaShow para sincronizar."}), 401
+
     # Só existe UM agente local: não deixa um botão atropelar a atualização do outro
     ocupado = (
         STATUS_GLOBAL.get("status") in ("PENDENTE", "EM_ANDAMENTO")
@@ -299,6 +307,9 @@ def atualizar_status_local():
             "tipo": STATUS_GLOBAL.get("tipo", ""),   # mantém o tipo que foi solicitado
             "ts": time.time()
         }
+        # robô do FrotaShow terminou: reatualiza as colunas calculadas da aba PEDIDOS (em segundo plano)
+        if STATUS_GLOBAL.get("tipo") == "pedidos" and STATUS_GLOBAL.get("status") == "CONCLUIDO":
+            pos_sync_async()
     return jsonify({"status": "recebido"})
 
 @app.route('/api/status/atualizacao', methods=['GET'])
