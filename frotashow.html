@@ -8,10 +8,10 @@
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700;800&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#f2f6f4;--surf:#fff;--surf2:#f7faf8;--ink:#14263a;--mut:#5d6f80;--line:#dbe5de;--green:#00864a;--blue:#0b4f96;--blue2:#083f79;--yel:#ffc20e;--red:#c8372d;
---gh:#0b5cad;--ceaf:#00864a;--cesaf:#b97f00;--jud:#6b4fa0;--warn:#fff1bf;--warnink:#5c4500;--okbg:#d5f0e0;--okink:#0a5a2e;--nobg:#ffdcd8;--noink:#8a1f1f;
+--gh:#0b5cad;--ceaf:#00864a;--cesaf:#b97f00;--jud:#6b4fa0;--cbaf:#0e8c9c;--rv:#c2410c;--cebuc:#a3238e;--sesa:#475569;--outros:#8895a3;--warn:#fff1bf;--warnink:#5c4500;--okbg:#d5f0e0;--okink:#0a5a2e;--nobg:#ffdcd8;--noink:#8a1f1f;
 --sh:0 1px 2px #14263a14,0 4px 14px #14263a0d;--r:14px}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0d1720;--surf:#15222e;--surf2:#1a2a38;--ink:#e8f0ea;--mut:#93a6b5;--line:#2a3d4d;--blue:#0b3e75;--blue2:#082f5a;
---gh:#2f7fd0;--ceaf:#12a05e;--cesaf:#c9900a;--jud:#8a6cc4;--warn:#4a3d0a;--warnink:#ffe9a3;--okbg:#0f3d26;--okink:#9be3bd;--nobg:#4a1c18;--noink:#ffb4ac;--green:#12a05e;--red:#ef6a5f;--sh:none}}
+--gh:#2f7fd0;--ceaf:#12a05e;--cesaf:#c9900a;--jud:#8a6cc4;--cbaf:#22b3c6;--rv:#ea6a2a;--cebuc:#d252bd;--sesa:#8fa3b8;--outros:#8895a3;--warn:#4a3d0a;--warnink:#ffe9a3;--okbg:#0f3d26;--okink:#9be3bd;--nobg:#4a1c18;--noink:#ffb4ac;--green:#12a05e;--red:#ef6a5f;--sh:none}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Figtree,system-ui,sans-serif;padding-bottom:env(safe-area-inset-bottom,0)}
 h1,h2,h3{font-family:'Bricolage Grotesque',Figtree,sans-serif;margin:0;line-height:1.2}
@@ -162,6 +162,28 @@ dialog .act{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
 @media(max-width:600px){.hd,.daybar>div,main{padding-left:16px;padding-right:16px}.day{min-height:58px}.kpis{margin-left:0}.kpi{min-width:0;flex:1 1 28%}.trucks{grid-template-columns:minmax(0,1fr)}nav{margin-left:0}}
 @media print{header,.daybar,main,#toast,dialog{display:none!important}body{background:#fff;color:#000}
 #print{display:block;padding:10mm;font-size:12pt}#print table{width:100%;border-collapse:collapse;margin:10px 0}#print th,#print td{border:1px solid #000;padding:5px 7px;text-align:left}#print .sig{margin-top:44px;display:flex;gap:30px}#print .sig div{flex:1;border-top:1px solid #000;padding-top:4px;font-size:10pt}}
+
+/* online: login, sincronização, inconsistências */
+#login{position:fixed;inset:0;z-index:60;background:var(--bg);display:grid;place-items:center;padding:20px}
+#login[hidden]{display:none}
+#login form{background:var(--surf);border:1px solid var(--line);border-radius:16px;padding:28px;width:min(380px,94vw);box-shadow:0 20px 60px #0002}
+#login h2{margin:0 0 4px;font:800 22px 'Bricolage Grotesque',sans-serif}
+#login p{margin:0 0 14px;color:var(--mut);font-size:14px}
+#login label{display:block;font-size:13px;font-weight:600;margin:12px 0 4px}
+#login input{width:100%;padding:9px 11px;border-radius:9px;border:1px solid var(--line);background:var(--surf2)}
+#login .btn{width:100%;margin-top:18px}
+#lerr{color:var(--noink);background:var(--nobg);border-radius:8px;padding:6px 10px;font-size:13px;margin-top:12px}#lerr:empty{display:none}
+#who{color:#d6e4f5;font-size:13px;display:flex;gap:4px;align-items:center}
+#who .lnk{color:#fff}
+.syncinfo{margin:0 0 12px;padding:8px 14px;border-radius:10px;background:var(--surf2);border:1px solid var(--line);font-size:13px;display:flex;flex-direction:column;gap:6px}
+.syncinfo[hidden]{display:none}
+.syncinfo.idle{color:var(--mut)}
+.syncinfo.ok{background:var(--okbg);color:var(--okink);border-color:transparent}
+.syncinfo.no{background:var(--nobg);color:var(--noink);border-color:transparent}
+.syncinfo i{display:block;height:5px;border-radius:9px;background:var(--line);position:relative;overflow:hidden}
+.syncinfo i:after{content:"";position:absolute;left:0;top:0;bottom:0;width:var(--p);background:var(--green);transition:width .4s}
+.lnkpill{border:0;cursor:pointer;font:inherit;font-size:12px;font-weight:600;border-radius:99px;padding:2px 9px;background:var(--nobg);color:var(--noink)}
+button.btn:disabled{opacity:.55;cursor:wait}
 </style>
 </head>
 <body>
@@ -172,8 +194,10 @@ dialog .act{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
     <button data-act="nav" data-v="yard">Pátio de carga <span class="cnt" id="cYard"></span></button>
     <button data-act="nav" data-v="disp">Despachados <span class="cnt" id="cDisp"></span></button>
     <button data-act="nav" data-v="tower">Torre de controle <span class="cnt" id="cTower"></span></button>
+    <button data-act="nav" data-v="inc">Inconsistências <span class="cnt" id="cInc"></span></button>
     <button data-act="nav" data-v="cad">Cadastros</button>
   </nav>
+  <span id="who"></span>
 </div></header>
 <div class="daybar"><div>
   <div class="daypick"><button class="ico" data-act="dstep" data-n="-1" aria-label="Dia anterior">‹</button><input type="date" id="dsel" aria-label="Dia de trabalho"><button class="ico" data-act="dstep" data-n="1" aria-label="Próximo dia">›</button><button class="btn alt sm" data-act="today">Hoje</button></div>
@@ -181,6 +205,7 @@ dialog .act{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
   <div class="kpis" id="kpis"></div>
 </div></div>
 <main>
+<div id="syncinfo" class="syncinfo" hidden></div>
 <section class="view" id="cal">
   <div class="cal-wrap">
     <div class="panel">
@@ -189,7 +214,7 @@ dialog .act{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
       <div class="legend" id="legend" style="margin-top:10px"></div>
     </div>
     <div class="panel">
-      <div class="bar-t"><h2 id="dtitle"></h2><span class="sp"></span><button class="btn alt sm" data-act="sync" title="Simula a leitura dos relatórios do CLIF">Sincronizar CLIF (simulado)</button><button class="btn alt sm" data-act="paste">Colar da planilha</button><button class="btn sm" data-act="addOrder">+ Novo pedido</button></div>
+      <div class="bar-t"><h2 id="dtitle"></h2><span class="sp"></span><button class="btn alt sm" data-act="sync" title="Baixa os relatórios do CLIF pelo robô e atualiza a base">Sincronizar CLIF</button><button class="btn alt sm" data-act="paste">Colar da planilha</button><button class="btn sm" data-act="addOrder">+ Novo pedido</button></div>
       <input class="fin" id="qC" placeholder="Filtrar por unidade ou número do pedido…" aria-label="Filtrar pedidos">
       <div class="tw" id="detail" style="margin-top:10px"></div>
       <p style="margin:12px 0 0"><button class="btn" data-act="nav" data-v="yard">Montar cargas deste dia →</button></p>
@@ -208,14 +233,19 @@ dialog .act{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
 <section class="view" id="disp"><div class="bar-t"><h2>Despachados</h2><div id="dispFleet" class="legend sp"></div></div><div id="dispList"></div></section>
 <section class="view" id="tower"><div class="bar-t"><h2>Torre de controle</h2></div><div id="routes"></div></section>
 <section class="view" id="cad"><div class="bar-t"><h2>Cadastros</h2></div><div class="cads" id="cads"></div></section>
+<section class="view" id="inc"><div class="bar-t"><h2>Inconsistências com o CLIF</h2><span class="sp"></span><span class="hist" id="incSub"></span><button class="btn alt sm" data-act="incRefresh">Conferir agora</button></div><div id="incBody"></div></section>
 </main>
 <section id="print"></section>
 <dialog id="dlg"></dialog>
+<div id="login"><form id="lform"><h2>FrotaShow</h2><p>Entre para ver e atualizar os pedidos.</p>
+<label for="luser">Seu nome</label><input id="luser" autocomplete="username" required>
+<label for="lpass">Senha</label><input id="lpass" type="password" autocomplete="current-password" required>
+<div id="lerr" role="alert"></div><button class="btn" type="submit">Entrar</button></form></div>
 <div id="toast" role="status"></div>
 <input type="file" id="fimp" accept=".json,application/json" hidden>
 <script>
 const LS='frotashow.v2';
-const MACROS={GH:'--gh',CEAF:'--ceaf',CESAF:'--cesaf',Judicial:'--jud'};
+const MACROS={GH:'--gh',CEAF:'--ceaf',CESAF:'--cesaf',CBAF:'--cbaf',JUDICIAL:'--jud',RV:'--rv',CEBUC:'--cebuc',SESA:'--sesa',OUTROS:'--outros'};
 const CATS=['Material','Medicamento','Temp. controlada','Portaria 344'];
 const MODELS={'Fiorino':{cap:60,w:90},'VUC':{cap:200,w:130},'Baú 3/4':{cap:400,w:170},'Toco':{cap:600,w:210}};
 const ROLES={mot:'Motoristas',aux:'Auxiliares',conf:'Conferentes',docs:'Documentação'};
@@ -323,7 +353,7 @@ function renderCal(){
  Object.keys(MACROS).map(m=>{const l=os.filter(o=>o.macro===m);if(!l.length)return'';
   return `<tr class="grp" style="--c:${col(m)}"><td colspan="7">${m} · ${new Set(l.map(o=>o.dest)).size} unidades · ${l.length} pedidos · ${sum(l,'vol')} vol.</td></tr>`+
   l.map(o=>{const t=S.trucks.find(t=>t.id===o.truck),w=o.st==='Aguardando CLIF';
-   return `<tr><td class="nw"><span class="oid">#${esc(o.id)}</span><br><small>${esc(o.cat)}${o.sec?' · '+esc(o.sec):''}</small></td><td><b>${esc(o.dest)}</b>${o.crit?' <span class="pill">⚠ crítico</span>':''}</td><td class="nw">${w?'—':`<b>${o.vol}</b> vol.<br><small>${brl(o.val)}</small>`}</td><td><span class="pill ${o.pct>=100?'ok':w?'nt':''}">${w?'aguardando CLIF':o.pct+'% · '+esc(o.st)}</span></td>
+   return `<tr><td class="nw"><span class="oid">#${esc(o.id)}</span><br><small>${esc(o.cat)}${o.sec?' · '+esc(o.sec):''}</small></td><td><b>${esc(o.dest)}</b>${incMark(o)}${o.crit?' <span class="pill">⚠ crítico</span>':''}${critNote(o)}</td><td class="nw">${w?'—':`<b>${o.vol}</b> vol.<br><small>${brl(o.val)}</small>`}</td><td><span class="pill ${o.pct>=100?'ok':w?'nt':''}">${w?'aguardando CLIF':o.pct+'% · '+esc(o.st)}</span></td>
    <td>${t?`<b>${esc(t.plate)}</b><br><small>${esc(t.driver)}${t.disp?' · despachado':''}</small>`:'<span class="pill no">sem carro</span>'}</td><td>${o.conf?`<span class="ok">${esc(o.conf)}</span><br><small>${esc(o.confAt||'')}</small>`:'—'}</td>
    <td><div class="acts"><button class="btn alt sm" data-act="resched" data-id="${esc(o.id)}">Reagendar</button><button class="btn dng sm" data-act="delOrder" data-id="${esc(o.id)}" title="Excluir pedido" aria-label="Excluir pedido ${esc(o.id)}">✕</button></div>${(o.hist||[]).map(h=>`<div class="hist">↪ ${esc(h)}</div>`).join('')}</td></tr>`;}).join('');}).join('')+'</tbody></table>'
  :`<p class="empty">Nenhuma entrega agendada para ${fmtL(sel)}.</p>`;
@@ -356,7 +386,7 @@ function renderYard(){
  const tg=ts.map(t=>`<option value="${t.id}">${esc(t.plate)}${t.driver?' · '+esc(t.driver):''}</option>`).join('')+fr.map(f=>`<option value="new:${esc(f.plate)}">${esc(f.plate)} · ${esc(f.model)} (disponível)</option>`).join('');
  $('#dock').innerHTML=list.length?list.map(o=>`<div class="card${o.crit?' crit':''}" draggable="true" data-id="${esc(o.id)}" style="--c:${col(o.macro)}">
   <div class="t"><span class="oid">#${esc(o.id)}</span><span>${o.st==='Aguardando CLIF'?'—':o.vol+' vol.'}</span></div>
-  <div class="t"><span>${esc(o.dest)}</span></div>
+  <div class="t"><span>${esc(o.dest)}${incMark(o)}</span></div>
   <div class="m"><span>${esc(o.macro)} · ${esc(o.cat)}</span><span>${brl(o.val)}</span></div>
   <div class="m">${o.crit?'<span class="pill">⚠ crítico</span>':''}<span class="pill ${o.pct>=100?'ok':'nt'}">${o.st==='Aguardando CLIF'?'aguardando CLIF':'separação '+o.pct+'% · '+esc(o.st)}</span></div>
   ${tg?`<select data-ch="assign" data-id="${esc(o.id)}" aria-label="Colocar pedido ${esc(o.id)} em um carro"><option value="">Colocar em…</option>${tg}</select>`:''}</div>`).join('')
@@ -532,7 +562,157 @@ document.addEventListener('change',e=>{const el=e.target,d=el.dataset;
 });
 $('#fimp').onchange=e=>{const f=e.target.files[0];if(!f)return;f.text().then(x=>{const j=JSON.parse(x);if(!j.orders||!j.trucks||!j.crew||!j.fleet)throw 0;S=j;S.units=S.units||[];commit();toast('Backup importado');}).catch(()=>msg('Arquivo inválido. Use um backup exportado pelo FrotaShow.'));e.target.value='';};
 $('#qC').oninput=renderCal;$('#qY').oninput=renderYard;
+
+/* ====== FrotaShow online: login + API (Google Sheets) ====== */
+const API='/api/frotashow';
+let TOKEN=sessionStorage.getItem('fs.token')||'',WHO=sessionStorage.getItem('fs.user')||'';
+let INCS=[],INCBY={},INC_AVISO='',incFilter='',syncing=false,poll=null,connErr=false;
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const INC_LABEL={DATA_DIVERGENTE:'Data diferente do CLIF',MACRO_DIVERGENTE:'Macro diferente do CLIF',DESTINO_DIVERGENTE:'Destino diferente do CLIF',DESTINO_SEM_DEPARA:'Destino sem sigla cadastrada',SECUNDARIO_DIVERGENTE:'Pedido secundário diferente do CLIF',NAO_ENCONTRADO_CLIF:'Não localizado no CLIF',PROJETO_SEM_MACRO:'Projeto sem macro',DUPLICADO:'Pedido duplicado'};
+const macroOf=m=>MACROS[m]?m:'OUTROS';
+const incMark=o=>{const l=INCBY[o.id];return l&&l.length?` <button class="lnkpill" data-act="goInc" data-id="${esc(o.id)}" title="${esc(l.map(i=>INC_LABEL[i.tipo]||i.tipo).join(' · '))}">⚠ ${l.length}</button>`:'';};
+const critNote=o=>o.crit&&o.motivo?`<br><small class="hist">${esc(o.motivo)}</small>`:'';
+
+async function api(path,opt){opt=opt||{};
+ const hd={'Content-Type':'application/json'};if(TOKEN)hd.Authorization='Bearer '+TOKEN;
+ let r;try{r=await fetch(path,{method:opt.method||'GET',headers:hd,body:opt.body?JSON.stringify(opt.body):undefined});}
+ catch(e){throw new Error('Sem conexão com o servidor.');}
+ let j={};try{j=await r.json();}catch(e){}
+ if(r.status===401){logout(true);throw new Error('Sessão expirada. Entre novamente.');}
+ if(!r.ok||j.status==='error')throw new Error(j.message||('Erro '+r.status+' no servidor'));
+ return j;}
+
+function setSyncInfo(txt,pct,cls){const el=$('#syncinfo');el.hidden=!txt;el.className='syncinfo '+(cls||'');
+ el.innerHTML=txt?`<span>${esc(txt)}</span>${pct>=0?`<i style="--p:${pct}%"></i>`:''}`:'';}
+
+/* ---- login ---- */
+function showLogin(m){$('#login').hidden=false;$('#lerr').textContent=m||'';$('#luser').value=$('#luser').value||localStorage.getItem('fs.lastuser')||'';setTimeout(()=>($('#luser').value?$('#lpass'):$('#luser')).focus(),50);}
+function logout(expired){TOKEN='';sessionStorage.removeItem('fs.token');sessionStorage.removeItem('fs.user');clearInterval(poll);showLogin(expired?'Sua sessão expirou. Entre novamente.':'');}
+$('#lform').onsubmit=async e=>{e.preventDefault();$('#lerr').textContent='';
+ try{const r=await fetch(API+'/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({usuario:$('#luser').value.trim(),senha:$('#lpass').value})});
+  const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.message||'Não foi possível entrar.');
+  TOKEN=j.token;WHO=j.usuario;sessionStorage.setItem('fs.token',TOKEN);sessionStorage.setItem('fs.user',WHO);localStorage.setItem('fs.lastuser',WHO);
+  $('#lpass').value='';boot();
+ }catch(err){$('#lerr').textContent=err.message;}};
+
+/* ---- dados do BD (Google Sheets) ---- */
+async function loadPedidos(){
+ const j=await api(API+'/pedidos');
+ const old=new Map(S.orders.map(o=>[o.id,o]));
+ S.orders=j.pedidos.filter(p=>p.data).map(p=>{const id=String(p.id),prev=old.get(id)||{},fora=!p.no_clif;
+  return {...prev,id,sec:p.secundario||'',date:p.data,dest:p.destino,cat:p.categoria||'Material',macro:macroOf(p.macro),
+   st:fora?'Aguardando CLIF':(p.status||'Aguardando CLIF'),pct:fora||p.pct_separacao==null?0:Math.round(p.pct_separacao),
+   vol:p.volume||0,val:p.valor||0,crit:!!p.critico,motivo:p.motivo_critico||'',truck:prev.truck||null};});
+ S.orders.forEach(o=>{if(o.dest&&!S.units.includes(o.dest))S.units.push(o.dest);});
+ S.units.sort((a,b)=>a.localeCompare(b,'pt-BR'));
+ if(!S.api){S.trucks=S.trucks.filter(t=>!/^VG-20261113-0[12]$/.test(t.id));S.api=1;}   // some os dados de exemplo
+ save();render();}
+async function loadIncs(){
+ const j=await api(API+'/inconsistencias');
+ INCS=j.inconsistencias||[];INC_AVISO=j.aviso||'';INCBY={};INCS.forEach(i=>{(INCBY[i.pedido]=INCBY[i.pedido]||[]).push(i);});
+ $('#cInc').textContent=INCS.length||'';render();}
+async function refreshAll(){
+ try{await loadPedidos();await loadIncs();if(connErr){connErr=false;if(!syncing)setSyncInfo('');}}
+ catch(e){if(TOKEN){connErr=true;setSyncInfo(e.message,-1,'no');}}}
+async function loadSaude(){
+ try{const j=await api(API+'/saude'),t=j.sync&&j.sync.ULTIMA_SYNC_PEDIDOS;if(t&&!syncing&&!connErr)setSyncInfo('Última sincronização com o CLIF: '+t,-1,'idle');}catch(e){}}
+
+/* ---- inconsistências ---- */
+function renderInc(){
+ const el=$('#incBody');if(!el)return;
+ const l=incFilter?INCS.filter(i=>String(i.pedido)===incFilter):INCS,by={};
+ l.forEach(i=>(by[i.tipo]=by[i.tipo]||[]).push(i));
+ $('#incSub').innerHTML=incFilter?`Só o pedido #${esc(incFilter)} · <button class="lnk" data-act="incClear">ver todas</button>`:`${INCS.length} no total`;
+ if(!l.length){el.innerHTML=`<p class="empty panel">${esc(INC_AVISO||'Nenhuma inconsistência: a base está conferida com o CLIF. ✓')}</p>`;return;}
+ el.innerHTML=Object.keys(by).map(t=>{const g=by[t],fix=g.filter(i=>i.corrigivel).length;
+  return `<div class="panel" style="margin-bottom:14px"><div class="rh"><h3>${esc(INC_LABEL[t]||t)} <small>(${g.length})</small></h3>${fix?`<button class="btn sm" style="margin-left:auto" data-act="incAll" data-t="${t}">${fix===1?'Aceitar a correção':'Aceitar as '+fix+' correções'}</button>`:''}</div>
+  <div class="tw"><table class="tbl"><thead><tr><th>Pedido</th><th>Na base</th><th>No CLIF</th><th>O que aconteceu</th><th></th></tr></thead><tbody>${g.map(i=>`<tr><td class="nw"><span class="oid">#${i.pedido}</span></td><td>${esc(i.valor_base==null||i.valor_base===''?'—':i.valor_base)}</td><td>${esc(i.valor_clif==null||i.valor_clif===''?'—':i.valor_clif)}</td><td><small>${esc(i.mensagem)}</small></td><td>${i.corrigivel?`<button class="btn alt sm" data-act="incOne" data-id="${esc(i.id)}">Aceitar</button>`:''}</td></tr>`).join('')}</tbody></table></div></div>`;}).join('');}
+async function aceitarInc(body){
+ try{const r=await api(API+'/inconsistencias/aceitar',{method:'POST',body});toast(r.aplicadas===1?'1 correção aplicada na base':`${r.aplicadas} correções aplicadas na base`);await refreshAll();}
+ catch(e){msg(e.message);}}
+
+/* ---- importação ---- */
+async function importar(txt){
+ toast('Importando…');
+ try{const r=await api(API+'/importar',{method:'POST',body:{texto:txt}});await refreshAll();showImportResult(r);}
+ catch(e){msg(e.message);}}
+function showImportResult(r){
+ const ig=r.ignorados||[],tot=r.resumo_inconsistencias.total;
+ if(r.importados===1&&!ig.length&&!tot){toast('Pedido importado');return;}
+ const d=$('#dlg');
+ d.innerHTML=`<h3>Importação concluída</h3><p><b>${r.importados}</b> pedido(s) importado(s)${ig.length?` · <b>${ig.length}</b> linha(s) ignorada(s)`:''}.</p>`
+ +(ig.length?`<div class="tw" style="max-height:170px;overflow:auto"><table class="tbl"><tbody>${ig.slice(0,40).map(i=>`<tr><td class="nw">linha ${i.linha}</td><td>${esc(i.pedido)}</td><td><small>${esc(i.motivo)}</small></td></tr>`).join('')}</tbody></table></div>`:'')
+ +((r.avisos||[]).length?`<p class="hist" style="margin-top:8px">${r.avisos.map(a=>`linha ${a.linha}: ${esc(a.motivo)}`).join('<br>')}</p>`:'')
+ +(tot?`<p style="margin-top:12px"><span class="pill no">⚠ ${tot} inconsistência(s)</span> em ${r.resumo_inconsistencias.pedidos_afetados} pedido(s). Confira na aba Inconsistências.</p>`:`<p class="ok" style="margin-top:12px">Nenhuma inconsistência com o CLIF. ✓</p>`)
+ +`<div class="act">${tot?'<button class="btn alt" id="fgo">Ver inconsistências</button>':''}<button class="btn" id="fc">OK</button></div>`;
+ d.showModal();$('#fc').onclick=()=>d.close();
+ if($('#fgo'))$('#fgo').onclick=()=>{d.close();incFilter='';view='inc';render();window.scrollTo(0,0);};}
+
+/* ---- ações (substituem as do protótipo local) ---- */
+ACT.paste=()=>form('Colar pedidos da planilha',[{t:'note',l:'Copie as linhas no Excel e cole abaixo. Colunas, nesta ordem: <b>Pedido · Data Agendamento · Destino · Pedido Secundário · Categoria · Macro · Obs</b>. Só as três primeiras são obrigatórias; crítico, status, volumes, valor e % de separação vêm do CLIF.'},{k:'txt',l:'Linhas',t:'area',rows:8,req:1,ph:'202299900\t20/11/2026\tHIAS\t\tMaterial\tGH\tObservação'}],v=>{importar(v.txt);},'Importar');
+ACT.addOrder=()=>form('Novo pedido',[{k:'id',l:'Número do pedido',req:1},{k:'sec',l:'Pedido secundário (opcional)'},{k:'dest',l:'Destino (sigla da unidade)',req:1},{k:'date',l:'Data de agendamento',t:'date',v:sel,req:1},{k:'macro',l:'Macro-projeto (vazio = vem do CLIF)',opts:['',...Object.keys(MACROS).filter(m=>m!=='OUTROS')]},{k:'cat',l:'Categoria',opts:CATS},{k:'obs',l:'Observação (opcional)'}],v=>{
+ if(!/^\d+$/.test(v.id))return 'O número do pedido deve ter só dígitos.';
+ if(S.orders.some(o=>o.id===v.id))return 'Esse pedido já existe.';
+ importar([v.id,fmtL(v.date),v.dest,v.sec,v.cat,v.macro,v.obs].join('\t'));});
+ACT.resched=d=>{const o=S.orders.find(o=>o.id===d.id),t=S.trucks.find(t=>t.id===o.truck);
+ if(t&&t.disp)return msg('Este pedido está em uma viagem despachada. Libere a edição da viagem antes de reagendar.');
+ form('Reagendar #'+o.id+' · '+o.dest,[{t:'note',l:'A data do CLIF não muda por aqui: enquanto for diferente, o pedido aparece em Inconsistências.'},{k:'date',l:'Data de agendamento',t:'date',v:o.date,req:1},{k:'why',l:'Motivo (obrigatório ao mudar a data)',t:'area'}],v=>{
+  if(v.date===o.date)return;
+  if(!v.why)return 'Informe o motivo da mudança de data.';
+  reagendar(o,v.date,v.why);});};
+async function reagendar(o,date,why){
+ try{await api(`${API}/pedidos/${o.id}/reagendar`,{method:'POST',body:{data:date,motivo:why}});
+  (o.hist=o.hist||[]).push(`${fmt(o.date)} → ${fmt(date)}: ${why} (${nowStr()})`);o.truck=null;o.conf='';o.confAt='';
+  await refreshAll();toast('Pedido reagendado');}
+ catch(e){msg(e.message);}}
+ACT.delOrder=d=>{const o=S.orders.find(o=>o.id===d.id),t=S.trucks.find(t=>t.id===o.truck);
+ if(t&&t.disp)return msg('Este pedido está em uma viagem despachada e não pode ser excluído.');
+ ask(`Excluir o pedido #${o.id} (${o.dest}) da base? Essa ação não pode ser desfeita.`,'Excluir',async()=>{
+  try{await api(`${API}/pedidos/${o.id}/excluir`,{method:'POST'});await refreshAll();toast('Pedido excluído');}catch(e){msg(e.message);}});};
+ACT.goInc=d=>{incFilter=d.id;view='inc';render();window.scrollTo(0,0);};
+ACT.incClear=()=>{incFilter='';render();};
+ACT.incRefresh=()=>refreshAll();
+ACT.incOne=d=>aceitarInc({ids:[d.id]});
+ACT.incAll=d=>{const n=INCS.filter(i=>i.tipo===d.t&&i.corrigivel).length;
+ ask(`Aceitar as ${n} correções de "${INC_LABEL[d.t]||d.t}"?${d.t==='DESTINO_SEM_DEPARA'?' Isto grava o vínculo destinatário do CLIF → sigla com base no que foi colado: confira se as siglas estão certas.':' Os valores da base serão trocados pelos do CLIF.'}`,'Aceitar',()=>aceitarInc({tipo:d.t}));};
+ACT.logout=()=>logout(false);
+
+/* ---- sincronizar CLIF (robô no PC da empresa) ---- */
+ACT.sync=async()=>{if(syncing)return;
+ try{const r=await fetch('/api/solicitar/atualizacao?tipo=pedidos',{method:'POST',headers:{Authorization:'Bearer '+TOKEN}});
+  const j=await r.json().catch(()=>({}));
+  if(r.status===401){logout(true);return;}
+  if(j.status==='error')return msg(j.message||'Não foi possível solicitar a sincronização.');
+  if(j.status==='busy')toast(j.message||'Já existe uma atualização em andamento.');
+  setSyncInfo('Aguardando o robô iniciar…',5,'');watchSync();}
+ catch(e){msg('Sem conexão com o servidor.');}};
+async function watchSync(){
+ if(syncing)return;syncing=true;const btn=$('[data-act=sync]');if(btn)btn.disabled=true;
+ const t0=Date.now();let ok=false;
+ try{while(Date.now()-t0<15*60*1000){
+  let j;try{j=await (await fetch('/api/status/atualizacao')).json();}catch(e){await sleep(3000);continue;}
+  if(j.status==='PENDENTE'||j.status==='EM_ANDAMENTO'){
+   const dica=j.status==='PENDENTE'&&Date.now()-t0>90000?' — o robô não respondeu: o PC do robô está ligado, com o agente aberto?':'';
+   setSyncInfo((j.message||'Sincronizando…')+dica,dica?-1:(j.pct>=0?j.pct:-1),dica?'no':'');
+  }else if(j.status==='CONCLUIDO'){
+   setSyncInfo(j.message||'CLIF sincronizado.',100,'ok');await sleep(5000);await refreshAll();ok=true;break;
+  }else if(j.status==='ERRO'){
+   setSyncInfo(j.message||'Erro na sincronização.',-1,'no');
+   if(/pedidos atualizados/.test(j.message||'')){try{await api(API+'/recalcular',{method:'POST'});}catch(e){}await refreshAll();}
+   break;
+  }else if(Date.now()-t0>20000){setSyncInfo('A sincronização não foi iniciada (o servidor pode ter reiniciado). Tente de novo.',-1,'no');break;}
+  await sleep(2000);}}
+ finally{syncing=false;if(btn)btn.disabled=false;if(ok)setTimeout(loadSaude,6000);}}
+
+/* ---- início ---- */
+function setWho(){$('#who').innerHTML=`${esc(WHO)} · <button class="lnk" data-act="logout">sair</button>`;}
+async function boot(){
+ setWho();$('#login').hidden=true;await refreshAll();loadSaude();
+ try{const j=await (await fetch('/api/status/atualizacao')).json();if((j.status==='PENDENTE'||j.status==='EM_ANDAMENTO')&&j.tipo==='pedidos')watchSync();}catch(e){}
+ clearInterval(poll);poll=setInterval(()=>{if(document.hidden||syncing||$('#dlg').open||!TOKEN)return;refreshAll();},45000);}
+const _render=render;render=function(){_render();renderInc();};
 render();
+if(TOKEN)boot();else showLogin();
 </script>
 </body>
 </html>
