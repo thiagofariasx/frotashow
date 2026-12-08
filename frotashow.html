@@ -237,8 +237,8 @@ button.btn:disabled{opacity:.55;cursor:wait}
 </main>
 <section id="print"></section>
 <dialog id="dlg"></dialog>
-<div id="login"><form id="lform"><h2>FrotaShow</h2><p>Entre para ver e atualizar os pedidos.</p>
-<label for="luser">Seu nome</label><input id="luser" autocomplete="username" required>
+<div id="login"><form id="lform"><h2>FrotaShow</h2><p>Entre com o seu usuário e senha.</p>
+<label for="luser">Usuário</label><input id="luser" autocomplete="username" required>
 <label for="lpass">Senha</label><input id="lpass" type="password" autocomplete="current-password" required>
 <div id="lerr" role="alert"></div><button class="btn" type="submit">Entrar</button></form></div>
 <div id="toast" role="status"></div>
@@ -587,7 +587,7 @@ function setSyncInfo(txt,pct,cls){const el=$('#syncinfo');el.hidden=!txt;el.clas
 
 /* ---- login ---- */
 function showLogin(m){$('#login').hidden=false;$('#lerr').textContent=m||'';$('#luser').value=$('#luser').value||localStorage.getItem('fs.lastuser')||'';setTimeout(()=>($('#luser').value?$('#lpass'):$('#luser')).focus(),50);}
-function logout(expired){TOKEN='';sessionStorage.removeItem('fs.token');sessionStorage.removeItem('fs.user');clearInterval(poll);showLogin(expired?'Sua sessão expirou. Entre novamente.':'');}
+function logout(expired){TOKEN='';BASE=null;clearTimeout(pushTimer);pushTimer=null;sessionStorage.removeItem('fs.token');sessionStorage.removeItem('fs.user');clearInterval(poll);showLogin(expired?'Sua sessão expirou. Entre novamente.':'');}
 $('#lform').onsubmit=async e=>{e.preventDefault();$('#lerr').textContent='';
  try{const r=await fetch(API+'/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({usuario:$('#luser').value.trim(),senha:$('#lpass').value})});
   const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.message||'Não foi possível entrar.');
@@ -595,25 +595,72 @@ $('#lform').onsubmit=async e=>{e.preventDefault();$('#lerr').textContent='';
   $('#lpass').value='';boot();
  }catch(err){$('#lerr').textContent=err.message;}};
 
-/* ---- dados do BD (Google Sheets) ---- */
-async function loadPedidos(){
- const j=await api(API+'/pedidos');
- const old=new Map(S.orders.map(o=>[o.id,o]));
- S.orders=j.pedidos.filter(p=>p.data).map(p=>{const id=String(p.id),prev=old.get(id)||{},fora=!p.no_clif;
-  return {...prev,id,sec:p.secundario||'',date:p.data,dest:p.destino,cat:p.categoria||'Material',macro:macroOf(p.macro),
+/* ---- dados do BD (Google Sheets), compartilhados por toda a equipe ----
+   A tela edita uma cópia local (S). Ao salvar, calcula só o que MUDOU em relação ao que veio do servidor (BASE)
+   e envia ao servidor, que confere conflitos. Depois a tela recarrega com a verdade do Google Sheets. */
+let BASE=null,pushTimer=null,pushing=false,applying=false,DERIVED=new Set();
+const fsClone=x=>JSON.parse(JSON.stringify(x));
+const nrm=v=>(v===undefined||v===null||v===''||v===false||(Array.isArray(v)&&!v.length))?'':(typeof v==='object'?JSON.stringify(v):String(v).trim());
+const TRUCK_FIELDS=['date','plate','model','driver','aux','aux2','disp','dispAt','docResp','valResp','log'];
+function fsSlices(){const ovl={};S.orders.forEach(o=>{ovl[o.id]={truck:o.truck||'',conf:o.conf||'',confAt:o.confAt||'',hist:o.hist||[]};});return {trucks:S.trucks,ovl,units:S.units,crew:S.crew,fleet:S.fleet};}
+function fsDiff(){
+ const cur=fsSlices(),b=BASE,ch=[],bt=new Map(b.trucks.map(t=>[t.id,t])),ct=new Set(cur.trucks.map(t=>t.id));
+ for(const t of cur.trucks){const o=bt.get(t.id);
+  if(!o){ch.push({t:'truck_add',truck:fsClone(t)});continue;}
+  const campos={};TRUCK_FIELDS.forEach(k=>{if(nrm(t[k])!==nrm(o[k]))campos[k]={de:o[k]===undefined?'':o[k],para:t[k]===undefined?'':t[k]};});
+  if(Object.keys(campos).length)ch.push({t:'truck_set',id:t.id,campos});
+  const ks=new Set([...Object.keys(t.stops||{}),...Object.keys(o.stops||{})]);
+  for(const k of ks)for(const f of ['in','out']){const a=((o.stops||{})[k]||{})[f]||'',c=((t.stops||{})[k]||{})[f]||'';if(a!==c)ch.push({t:'stop',id:t.id,parada:k,campo:f,de:a,para:c});}}
+ for(const [id,v] of Object.entries(cur.ovl)){const o=b.ovl[id];if(!o)continue;const campos={};
+  ['truck','conf','confAt'].forEach(k=>{if(v[k]!==o[k])campos[k]={de:o[k],para:v[k]};});
+  if(nrm(v.hist)!==nrm(o.hist))campos.hist={de:o.hist,para:v.hist};
+  if(Object.keys(campos).length)ch.push({t:'ovl',id,campos});}
+ for(const t of b.trucks)if(!ct.has(t.id))ch.push({t:'truck_del',id:t.id});          // depois de soltar os pedidos
+ ['mot','aux','conf','docs'].forEach(k=>{const bb=new Set(b.crew[k]||[]),cc=new Set(cur.crew[k]||[]);
+  cc.forEach(x=>{if(!bb.has(x))ch.push({t:'cad',lista:k,acao:'add',valor:x});});bb.forEach(x=>{if(!cc.has(x))ch.push({t:'cad',lista:k,acao:'rm',valor:x});});});
+ const bf=new Map(b.fleet.map(f=>[f.plate,f])),cf=new Map(cur.fleet.map(f=>[f.plate,f]));
+ cf.forEach((f,p)=>{if(!bf.has(p))ch.push({t:'cad',lista:'veh',acao:'add',valor:f});});bf.forEach((f,p)=>{if(!cf.has(p))ch.push({t:'cad',lista:'veh',acao:'rm',valor:f});});
+ const bu=new Set(b.units),cu=new Set(cur.units.filter(x=>!DERIVED.has(x)));/* destinos que vêm dos pedidos não são cadastro */cu.forEach(x=>{if(!bu.has(x))ch.push({t:'cad',lista:'unit',acao:'add',valor:x});});bu.forEach(x=>{if(!cu.has(x))ch.push({t:'cad',lista:'unit',acao:'rm',valor:x});});
+ return ch;}
+const fsBusy=()=>pushing||!!(pushTimer&&BASE&&fsDiff().length);   // enviando, ou há alteração local ainda não enviada
+function fsSchedule(){if(!BASE)return;clearTimeout(pushTimer);pushTimer=setTimeout(fsPush,500);}
+async function fsPush(){
+ pushTimer=null;if(!BASE)return;if(pushing){fsSchedule();return;}
+ const ch=fsDiff();if(!ch.length)return;
+ pushing=true;let r=null,err=null;
+ try{r=await api(API+'/estado/aplicar',{method:'POST',body:{mudancas:ch}});}catch(e){err=e;}
+ pushing=false;
+ await refreshAll();                                       // a verdade volta do Google Sheets
+ if(err)msg('Não consegui salvar a alteração ('+err.message+'). A tela foi atualizada com os dados do servidor.');
+ else if(r.conflitos&&r.conflitos.length){const m=[...new Set(r.conflitos.map(c=>c.motivo))].slice(0,5);
+  msg('Outra pessoa alterou os mesmos dados ao mesmo tempo, então parte da sua alteração não foi aplicada: '+m.join(' · ')+' A tela mostra a versão mais recente.');}}
+const _save=save;save=function(){_save();if(!applying)fsSchedule();};
+
+function applyServer(jp,je,ji){
+ applying=true;
+ const semear=!!je.cadastros_vazio;                         // 1ª conexão: leva para o Sheets os cadastros que já estão na tela
+ S.orders=jp.pedidos.filter(p=>p.data).map(p=>{const fora=!p.no_clif;
+  return {id:String(p.id),sec:p.secundario||'',date:p.data,dest:p.destino,cat:p.categoria||'Material',macro:macroOf(p.macro),
    st:fora?'Aguardando CLIF':(p.status||'Aguardando CLIF'),pct:fora||p.pct_separacao==null?0:Math.round(p.pct_separacao),
-   vol:p.volume||0,val:p.valor||0,crit:!!p.critico,motivo:p.motivo_critico||'',truck:prev.truck||null};});
- S.orders.forEach(o=>{if(o.dest&&!S.units.includes(o.dest))S.units.push(o.dest);});
+   vol:p.volume||0,val:p.valor||0,crit:!!p.critico,motivo:p.motivo_critico||'',
+   truck:p.viagem||null,conf:p.conferente||'',confAt:p.conferido_em||'',hist:p.historico||[]};});
+ S.trucks=je.trucks.map(t=>({...t,stops:t.stops||{}}));
+ if(!semear){S.crew=fsClone(je.crew);S.fleet=fsClone(je.fleet);S.units=[...je.units];}
+ const sl=fsSlices();
+ BASE={trucks:fsClone(S.trucks),ovl:fsClone(sl.ovl),units:[...je.units],crew:fsClone(je.crew),fleet:fsClone(je.fleet)};
+ DERIVED=new Set();S.orders.forEach(o=>{if(o.dest&&!S.units.includes(o.dest)){S.units.push(o.dest);DERIVED.add(o.dest);}});
  S.units.sort((a,b)=>a.localeCompare(b,'pt-BR'));
- if(!S.api){S.trucks=S.trucks.filter(t=>!/^VG-20261113-0[12]$/.test(t.id));S.api=1;}   // some os dados de exemplo
- save();render();}
-async function loadIncs(){
- const j=await api(API+'/inconsistencias');
- INCS=j.inconsistencias||[];INC_AVISO=j.aviso||'';INCBY={};INCS.forEach(i=>{(INCBY[i.pedido]=INCBY[i.pedido]||[]).push(i);});
- $('#cInc').textContent=INCS.length||'';render();}
+ INCS=ji.inconsistencias||[];INC_AVISO=ji.aviso||'';INCBY={};INCS.forEach(i=>{(INCBY[i.pedido]=INCBY[i.pedido]||[]).push(i);});
+ $('#cInc').textContent=INCS.length||'';
+ _save();render();applying=false;
+ if(semear)fsSchedule();}                                  // 1ª conexão: sobe os cadastros que já estavam na tela
 async function refreshAll(){
- try{await loadPedidos();await loadIncs();if(connErr){connErr=false;if(!syncing)setSyncInfo('');}}
+ if(fsBusy())return;
+ try{const [jp,je,ji]=await Promise.all([api(API+'/pedidos'),api(API+'/estado'),api(API+'/inconsistencias')]);
+  if(fsBusy())return;                                        // a pessoa mexeu enquanto buscávamos: não sobrescreve
+  applyServer(jp,je,ji);if(connErr){connErr=false;if(!syncing)setSyncInfo('');}}
  catch(e){if(TOKEN){connErr=true;setSyncInfo(e.message,-1,'no');}}}
+async function refreshNow(){for(let i=0;i<80&&fsBusy();i++)await sleep(150);await refreshAll();}   // ações do usuário: espera o envio pendente e recarrega
 async function loadSaude(){
  try{const j=await api(API+'/saude'),t=j.sync&&j.sync.ULTIMA_SYNC_PEDIDOS;if(t&&!syncing&&!connErr)setSyncInfo('Última sincronização com o CLIF: '+t,-1,'idle');}catch(e){}}
 
@@ -628,13 +675,13 @@ function renderInc(){
   return `<div class="panel" style="margin-bottom:14px"><div class="rh"><h3>${esc(INC_LABEL[t]||t)} <small>(${g.length})</small></h3>${fix?`<button class="btn sm" style="margin-left:auto" data-act="incAll" data-t="${t}">${fix===1?'Aceitar a correção':'Aceitar as '+fix+' correções'}</button>`:''}</div>
   <div class="tw"><table class="tbl"><thead><tr><th>Pedido</th><th>Na base</th><th>No CLIF</th><th>O que aconteceu</th><th></th></tr></thead><tbody>${g.map(i=>`<tr><td class="nw"><span class="oid">#${i.pedido}</span></td><td>${esc(i.valor_base==null||i.valor_base===''?'—':i.valor_base)}</td><td>${esc(i.valor_clif==null||i.valor_clif===''?'—':i.valor_clif)}</td><td><small>${esc(i.mensagem)}</small></td><td>${i.corrigivel?`<button class="btn alt sm" data-act="incOne" data-id="${esc(i.id)}">Aceitar</button>`:''}</td></tr>`).join('')}</tbody></table></div></div>`;}).join('');}
 async function aceitarInc(body){
- try{const r=await api(API+'/inconsistencias/aceitar',{method:'POST',body});toast(r.aplicadas===1?'1 correção aplicada na base':`${r.aplicadas} correções aplicadas na base`);await refreshAll();}
+ try{const r=await api(API+'/inconsistencias/aceitar',{method:'POST',body});toast(r.aplicadas===1?'1 correção aplicada na base':`${r.aplicadas} correções aplicadas na base`);await refreshNow();}
  catch(e){msg(e.message);}}
 
 /* ---- importação ---- */
 async function importar(txt){
  toast('Importando…');
- try{const r=await api(API+'/importar',{method:'POST',body:{texto:txt}});await refreshAll();showImportResult(r);}
+ try{const r=await api(API+'/importar',{method:'POST',body:{texto:txt}});await refreshNow();showImportResult(r);}
  catch(e){msg(e.message);}}
 function showImportResult(r){
  const ig=r.ignorados||[],tot=r.resumo_inconsistencias.total;
@@ -661,21 +708,20 @@ ACT.resched=d=>{const o=S.orders.find(o=>o.id===d.id),t=S.trucks.find(t=>t.id===
   if(!v.why)return 'Informe o motivo da mudança de data.';
   reagendar(o,v.date,v.why);});};
 async function reagendar(o,date,why){
- try{await api(`${API}/pedidos/${o.id}/reagendar`,{method:'POST',body:{data:date,motivo:why}});
-  (o.hist=o.hist||[]).push(`${fmt(o.date)} → ${fmt(date)}: ${why} (${nowStr()})`);o.truck=null;o.conf='';o.confAt='';
-  await refreshAll();toast('Pedido reagendado');}
+ try{await api(`${API}/pedidos/${o.id}/reagendar`,{method:'POST',body:{data:date,motivo:why}});await refreshNow();toast('Pedido reagendado');}
  catch(e){msg(e.message);}}
 ACT.delOrder=d=>{const o=S.orders.find(o=>o.id===d.id),t=S.trucks.find(t=>t.id===o.truck);
  if(t&&t.disp)return msg('Este pedido está em uma viagem despachada e não pode ser excluído.');
  ask(`Excluir o pedido #${o.id} (${o.dest}) da base? Essa ação não pode ser desfeita.`,'Excluir',async()=>{
-  try{await api(`${API}/pedidos/${o.id}/excluir`,{method:'POST'});await refreshAll();toast('Pedido excluído');}catch(e){msg(e.message);}});};
+  try{await api(`${API}/pedidos/${o.id}/excluir`,{method:'POST'});await refreshNow();toast('Pedido excluído');}catch(e){msg(e.message);}});};
 ACT.goInc=d=>{incFilter=d.id;view='inc';render();window.scrollTo(0,0);};
 ACT.incClear=()=>{incFilter='';render();};
-ACT.incRefresh=()=>refreshAll();
+ACT.incRefresh=()=>refreshNow();
 ACT.incOne=d=>aceitarInc({ids:[d.id]});
 ACT.incAll=d=>{const n=INCS.filter(i=>i.tipo===d.t&&i.corrigivel).length;
  ask(`Aceitar as ${n} correções de "${INC_LABEL[d.t]||d.t}"?${d.t==='DESTINO_SEM_DEPARA'?' Isto grava o vínculo destinatário do CLIF → sigla com base no que foi colado: confira se as siglas estão certas.':' Os valores da base serão trocados pelos do CLIF.'}`,'Aceitar',()=>aceitarInc({tipo:d.t}));};
 ACT.logout=()=>logout(false);
+ACT.reset=ACT.imp=()=>msg('Os dados agora ficam no Google Sheets, compartilhados com toda a equipe. Não existe backup nem restauração local.');
 
 /* ---- sincronizar CLIF (robô no PC da empresa) ---- */
 ACT.sync=async()=>{if(syncing)return;
@@ -695,10 +741,10 @@ async function watchSync(){
    const dica=j.status==='PENDENTE'&&Date.now()-t0>90000?' — o robô não respondeu: o PC do robô está ligado, com o agente aberto?':'';
    setSyncInfo((j.message||'Sincronizando…')+dica,dica?-1:(j.pct>=0?j.pct:-1),dica?'no':'');
   }else if(j.status==='CONCLUIDO'){
-   setSyncInfo(j.message||'CLIF sincronizado.',100,'ok');await sleep(5000);await refreshAll();ok=true;break;
+   setSyncInfo(j.message||'CLIF sincronizado.',100,'ok');await sleep(5000);await refreshNow();ok=true;break;
   }else if(j.status==='ERRO'){
    setSyncInfo(j.message||'Erro na sincronização.',-1,'no');
-   if(/pedidos atualizados/.test(j.message||'')){try{await api(API+'/recalcular',{method:'POST'});}catch(e){}await refreshAll();}
+   if(/pedidos atualizados/.test(j.message||'')){try{await api(API+'/recalcular',{method:'POST'});}catch(e){}await refreshNow();}
    break;
   }else if(Date.now()-t0>20000){setSyncInfo('A sincronização não foi iniciada (o servidor pode ter reiniciado). Tente de novo.',-1,'no');break;}
   await sleep(2000);}}
@@ -709,7 +755,7 @@ function setWho(){$('#who').innerHTML=`${esc(WHO)} · <button class="lnk" data-a
 async function boot(){
  setWho();$('#login').hidden=true;await refreshAll();loadSaude();
  try{const j=await (await fetch('/api/status/atualizacao')).json();if((j.status==='PENDENTE'||j.status==='EM_ANDAMENTO')&&j.tipo==='pedidos')watchSync();}catch(e){}
- clearInterval(poll);poll=setInterval(()=>{if(document.hidden||syncing||$('#dlg').open||!TOKEN)return;refreshAll();},45000);}
+ clearInterval(poll);poll=setInterval(()=>{if(document.hidden||syncing||$('#dlg').open||!TOKEN)return;refreshAll();},15000);}
 const _render=render;render=function(){_render();renderInc();};
 render();
 if(TOKEN)boot();else showLogin();

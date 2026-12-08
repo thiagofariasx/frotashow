@@ -9,6 +9,10 @@ import unicodedata
 from collections import Counter
 from datetime import date, datetime, timedelta
 
+ABA_PEDIDOS = "PEDIDOS"
+CAB_PEDIDOS = ["ID_PEDIDO", "PEDIDO_SECUNDARIO", "DATA_EXPEDICAO", "DESTINO", "CATEGORIA", "MACRO_PROJETO",
+               "STATUS_CLIF", "PCT_SEPARACAO", "VOLUME", "VALOR", "CONFERENTE", "ID_VIAGEM", "OBS"]
+
 # ---------------------------------------------------------------- normalização
 
 def sem_acento(s):
@@ -232,8 +236,10 @@ def montar_visao(pedidos, clif, resumo):
             "critico": bool(c.get("critico")),
             "motivo_critico": c.get("motivo_critico", ""),
             "no_clif": pid in clif,
-            "conferente": str(p.get("CONFERENTE", "") or ""),
-            "viagem": str(p.get("ID_VIAGEM", "") or ""),
+            "conferente": str(p.get("CONFERENTE", "") or "").strip(),
+            "conferido_em": str(p.get("CONFERIDO_EM", "") or "").strip(),
+            "historico": [l for l in str(p.get("HISTORICO", "") or "").split("\n") if l.strip()],
+            "viagem": str(p.get("ID_VIAGEM", "") or "").strip(),
             "obs": str(p.get("OBS", "") or ""),
         })
     return saida

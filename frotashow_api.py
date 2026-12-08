@@ -9,10 +9,12 @@ Endpoints (prefixo /api/frotashow):
   POST /recalcular                 reatualiza as colunas calculadas da aba PEDIDOS
   POST /pedidos/<id>/reagendar     {"data": "2026-12-10", "motivo": "..."}
   POST /pedidos/<id>/excluir       remove o pedido da base
+  GET  /estado                     viagens, paradas, equipe, frota e unidades (compartilhados)
+  POST /estado/aplicar             {"mudancas": [...]}  grava só o que mudou, com detecção de conflito
   GET  /saude                      conferência de abas e da última sincronização
   POST /login                      {"usuario": "...", "senha": "..."} -> token (todas as outras rotas exigem)
 
-Acesso: defina FROTASHOW_SENHA no Render (e, se quiser, FROTASHOW_SECRET). Sem senha configurada, tudo fica bloqueado.
+Acesso: usuários e senhas ficam na aba USUARIOS da planilha (USUARIO | SENHA | ATIVO | OBS). Nada a configurar no Render.
 """
 import hashlib
 import hmac
@@ -29,6 +31,8 @@ from itsdangerous import BadSignature, SignatureExpired, URLSafeTimedSerializer
 from oauth2client.service_account import ServiceAccountCredentials
 
 import frotashow_core as core
+import frotashow_estado as est
+from frotashow_core import ABA_PEDIDOS, CAB_PEDIDOS
 
 PLANILHA_URL = os.environ.get(
     "FROTASHOW_PLANILHA_URL",
@@ -36,17 +40,17 @@ PLANILHA_URL = os.environ.get(
 )
 CHAVE_JSON = os.environ.get("FROTASHOW_CHAVE_JSON", "chave_google.json")
 
-ABA_PEDIDOS, ABA_CLIF, ABA_RESUMO = "PEDIDOS", "RELA_CLIF_GERAL", "RESUMO_SEPARACAO"
+ABA_CLIF, ABA_RESUMO = "RELA_CLIF_GERAL", "RESUMO_SEPARACAO"
 ABA_DEPARA, ABA_AUDIT, ABA_SYNC = "DEPARA_DESTINO", "AUDITORIA", "SYNC_CLIF"
-CAB_PEDIDOS = ["ID_PEDIDO", "PEDIDO_SECUNDARIO", "DATA_EXPEDICAO", "DESTINO", "CATEGORIA", "MACRO_PROJETO",
-               "STATUS_CLIF", "PCT_SEPARACAO", "VOLUME", "VALOR", "CONFERENTE", "ID_VIAGEM", "OBS"]
+ABA_USUARIOS = "USUARIOS"
 CAB_DEPARA = ["CLIF_DESTINATARIO", "SIGLA"]
+CAB_USUARIOS = ["USUARIO", "SENHA", "ATIVO", "OBS"]
 CAB_AUDIT = ["DATA_HORA", "USUARIO", "ACAO", "PEDIDO", "CAMPO", "ANTES", "DEPOIS", "DETALHE"]
-COLUNAS_EXTRAS_PEDIDOS = ["CRITICO", "MOTIVO_CRITICO"]
+COLUNAS_EXTRAS_PEDIDOS = est.COLUNAS_EXTRAS_PEDIDOS
 
-TTL_CACHE = {ABA_PEDIDOS: 8}      # segundos; as demais abas só mudam quando o robô sincroniza
+TTL_CACHE = {ABA_PEDIDOS: 8, ABA_USUARIOS: 20, est.ABA_VIAGENS: 8, est.ABA_PARADAS: 8, est.ABA_EQUIPE: 20, est.ABA_UNIDADES: 20}      # segundos; as demais abas só mudam quando o robô sincroniza
 TTL_PADRAO = 45
-_ESCRITA = threading.RLock()       # uma escrita por vez (importar / aceitar / recalcular)
+_ESCRITA = est.ESCRITA              # uma escrita por vez (importar / aceitar / recalcular / estado)
 
 
 class BaseCLIFVazia(Exception):
@@ -81,19 +85,33 @@ class Repo:
                 raise
             ws = ss.add_worksheet(title=nome, rows=200, cols=max(len(cab_padrao), 4))
             ws.update(range_name="A1", values=[cab_padrao])
+            if nome == ABA_USUARIOS:
+                try:
+                    ws.format("B:B", {"numberFormat": {"type": "TEXT"}})
+                except Exception:
+                    pass
             return ws
 
-    def invalidar(self):
+    def invalidar(self, nome=None):
         with self._lock:
-            self._cache.clear()
+            if nome is None:
+                self._cache.clear()
+            else:
+                self._cache.pop(nome, None)
 
     def ler(self, nome, cab_padrao=None, fresh=False):
-        """Linhas da aba como dicts (cabeçalhos sem espaços nas pontas) + '_linha' (nº da linha no Sheets)."""
+        """Linhas da aba como dicts (cabeçalhos sem espaços nas pontas) + '_linha' (nº da linha no Sheets).
+        Se o Google recusar a leitura (ex.: limite de cota) e houver cópia anterior, devolve a cópia."""
         with self._lock:
             ts, linhas = self._cache.get(nome, (0, None))
             if fresh or linhas is None or time.time() - ts > TTL_CACHE.get(nome, TTL_PADRAO):
-                ws = self._aba(nome, cab_padrao)
-                valores = ws.get_all_values(value_render_option="UNFORMATTED_VALUE")
+                try:
+                    ws = self._aba(nome, cab_padrao)
+                    valores = ws.get_all_values(value_render_option="UNFORMATTED_VALUE")
+                except Exception:
+                    if linhas is None:
+                        raise
+                    return [dict(r) for r in linhas]   # cópia antiga é melhor que erro
                 linhas = []
                 if valores:
                     cab = [str(c).strip() for c in valores[0]]
@@ -110,22 +128,29 @@ class Repo:
         return [str(c).strip() for c in self._aba(nome).row_values(1)]
 
     def garantir_colunas(self, nome, colunas):
-        ws = self._aba(nome)
+        """Cria a aba (se faltar) e acrescenta à direita as colunas que não existirem. Nunca apaga nem renomeia."""
+        ws = self._aba(nome, colunas)
         cab = [str(c).strip() for c in ws.row_values(1)]
         faltam = [c for c in colunas if c not in cab]
         if faltam:
             if ws.col_count < len(cab) + len(faltam):
                 ws.add_cols(len(cab) + len(faltam) - ws.col_count)
             ws.update(range_name=rowcol_to_a1(1, len(cab) + 1), values=[faltam])
-            self.invalidar()
+            self.invalidar(nome)
 
     def append_linhas(self, nome, cab_padrao, linhas):
+        """Acrescenta linhas logo abaixo da última linha preenchida da coluna A (endereço explícito)."""
         if not linhas:
             return
         ws = self._aba(nome, cab_padrao)
         cab = [str(c).strip() for c in ws.row_values(1)] or cab_padrao
-        ws.append_rows([[r.get(h, "") for h in cab] for r in linhas])
-        self.invalidar()
+        inicio = max(len(ws.col_values(1)), 1) + 1
+        valores = [[r.get(h, "") for h in cab] for r in linhas]
+        fim = inicio + len(valores) - 1
+        if ws.row_count < fim:
+            ws.add_rows(fim - ws.row_count)
+        ws.update(range_name=f"A{inicio}", values=valores)
+        self.invalidar(nome)
 
     def set_celulas(self, nome, atualizacoes):
         """atualizacoes: [(linha, nome_da_coluna, valor)]"""
@@ -136,11 +161,21 @@ class Repo:
         dados = [{"range": rowcol_to_a1(linha, cab.index(col) + 1), "values": [[valor]]}
                  for linha, col, valor in atualizacoes]
         ws.batch_update(dados)
-        self.invalidar()
+        self.invalidar(nome)
+
+    def excluir_linhas(self, nome, linhas):
+        """Remove linhas inteiras (de baixo para cima, numa só chamada)."""
+        linhas = sorted(set(linhas), reverse=True)
+        if not linhas:
+            return
+        ws = self._aba(nome)
+        pedidos = [{"deleteDimension": {"range": {"sheetId": ws.id, "dimension": "ROWS",
+                                                  "startIndex": l - 1, "endIndex": l}}} for l in linhas]
+        self._planilha().batch_update({"requests": pedidos})
+        self.invalidar(nome)
 
     def excluir_linha(self, nome, linha):
-        self._aba(nome).delete_rows(linha)
-        self.invalidar()
+        self.excluir_linhas(nome, [linha])
 
     def escrever_colunas(self, nome, linhas, colunas):
         """Grava colunas inteiras (a partir da linha 2). linhas = nº das linhas de cada valor, na ordem."""
@@ -156,7 +191,7 @@ class Repo:
             j = cab.index(col) + 1
             dados.append({"range": f"{rowcol_to_a1(2, j)}:{rowcol_to_a1(ultima, j)}", "values": coluna})
         ws.batch_update(dados)
-        self.invalidar()
+        self.invalidar(nome)
 
 
 # ------------------------------------------------------------------ serviço
@@ -256,19 +291,36 @@ def aceitar(repo, ids=None, tipo=None, usuario="web"):
             "nao_aplicadas": sorted(ids - {i["id"] for i in alvo})}
 
 
+def _viagem_despachada(repo, viagem_id):
+    if not viagem_id:
+        return False
+    for r in repo.ler(est.ABA_VIAGENS, est.CAB_VIAGENS, fresh=True):
+        if str(r.get("ID_VIAGEM", "")).strip() == viagem_id:
+            return est.viagem_do_sheet(r)["disp"]
+    return False
+
+
 def reagendar(repo, pid, data_iso, motivo, usuario="web"):
     d = core.parse_data(data_iso)
     if d is None:
         raise ValueError("Data inválida.")
     if not str(motivo or "").strip():
         raise ValueError("Informe o motivo da mudança de data.")
+    est.garantir_estrutura(repo)
     with _ESCRITA:
         alvo = [p for p in repo.ler(ABA_PEDIDOS, CAB_PEDIDOS, fresh=True) if core.norm_pedido(p.get("ID_PEDIDO")) == pid]
         if not alvo:
             raise LookupError("Pedido não encontrado na base.")
         p = alvo[0]
+        viagem_id = str(p.get("ID_VIAGEM", "") or "").strip()
+        if _viagem_despachada(repo, viagem_id):
+            raise PermissionError("Este pedido está em uma viagem já despachada. Libere a edição da viagem antes de reagendar.")
         antes = core.fmt_data(core.parse_data(p.get("DATA_EXPEDICAO")))
-        repo.set_celulas(ABA_PEDIDOS, [(p["_linha"], "DATA_EXPEDICAO", core.fmt_data(d))])
+        hist = str(p.get("HISTORICO", "") or "").strip()
+        linha = f"{antes} → {core.fmt_data(d)}: {str(motivo).strip()} ({datetime.now().strftime('%d/%m %H:%M')}) · {usuario}"
+        edits = [(p["_linha"], "DATA_EXPEDICAO", core.fmt_data(d)), (p["_linha"], "HISTORICO", (hist + "\n" if hist else "") + linha)]
+        edits += [(p["_linha"], c, "") for c in ("ID_VIAGEM", "CONFERENTE", "CONFERIDO_EM")]   # volta para a doca
+        repo.set_celulas(ABA_PEDIDOS, edits)
         repo.append_linhas(ABA_AUDIT, CAB_AUDIT, [_auditar(repo, usuario, "REAGENDAR", pid, "DATA_EXPEDICAO",
                                                            antes, core.fmt_data(d), str(motivo).strip())])
     return {"pedido": pid, "data": core.fmt_data(d)}
@@ -279,7 +331,9 @@ def excluir(repo, pid, usuario="web"):
         alvo = [p for p in repo.ler(ABA_PEDIDOS, CAB_PEDIDOS, fresh=True) if core.norm_pedido(p.get("ID_PEDIDO")) == pid]
         if not alvo:
             raise LookupError("Pedido não encontrado na base.")
-        repo.excluir_linha(ABA_PEDIDOS, alvo[0]["_linha"])
+        if _viagem_despachada(repo, str(alvo[0].get("ID_VIAGEM", "") or "").strip()):
+            raise PermissionError("Este pedido está em uma viagem já despachada e não pode ser excluído.")
+        repo.excluir_linhas(ABA_PEDIDOS, [alvo[0]["_linha"]])
         repo.append_linhas(ABA_AUDIT, CAB_AUDIT, [_auditar(repo, usuario, "EXCLUIR", pid, "", "", "", "pedido removido da base")])
     return {"pedido": pid}
 
@@ -307,29 +361,76 @@ def get_repo():
         return _repo
 
 
-# ---- login simples por senha compartilhada + token assinado (12 h)
+def _erro(e, codigo=500):
+    return jsonify({"status": "error", "message": str(e)}), codigo
+
+
+# ---- login por usuário e senha cadastrados na aba USUARIOS da planilha (colunas: USUARIO | SENHA | ATIVO | OBS)
 TOKEN_VALIDADE = 12 * 3600
 _falhas = {}   # ip -> instantes das últimas tentativas erradas
+_INATIVOS = {"NAO", "N", "0", "FALSE", "INATIVO", "BLOQUEADO", "DESATIVADO"}
+_SEGREDO_TEMP = hashlib.sha256(os.urandom(32)).hexdigest()   # só se não houver chave do Google nem FROTASHOW_SECRET
 
 
-def _senha():
-    return os.environ.get("FROTASHOW_SENHA", "")
+def _segredo():
+    """Chave que assina os tokens: FROTASHOW_SECRET (opcional) ou derivada da chave do Google que o servidor já tem."""
+    s = os.environ.get("FROTASHOW_SECRET")
+    if s:
+        return s
+    bruto = os.environ.get("GOOGLE_CREDENTIALS_JSON")
+    if not bruto:
+        try:
+            with open(CHAVE_JSON, encoding="utf-8") as fh:
+                bruto = fh.read()
+        except OSError:
+            bruto = None
+    return hashlib.sha256(("frotashow|" + bruto).encode()).hexdigest() if bruto else _SEGREDO_TEMP
 
 
 def _serializer():
-    segredo = os.environ.get("FROTASHOW_SECRET") or hashlib.sha256(("frotashow|" + _senha()).encode()).hexdigest()
-    return URLSafeTimedSerializer(segredo, salt="frotashow-login")
+    return URLSafeTimedSerializer(_segredo(), salt="frotashow-login")
+
+
+def _marca(senha):
+    """Impressão curta da senha: trocar a senha na planilha derruba as sessões antigas daquele usuário."""
+    return hashlib.sha256(("v1|" + senha).encode()).hexdigest()[:10]
+
+
+def _buscar_usuario(usuario):
+    """Linha da aba USUARIOS com esse nome (sem diferenciar maiúsculas/acentos), ou None."""
+    alvo = core.chave(usuario)
+    if not alvo:
+        return None
+    for r in get_repo().ler(ABA_USUARIOS, CAB_USUARIOS):
+        if core.chave(r.get("USUARIO")) == alvo:
+            senha = str(r.get("SENHA", "")).strip()
+            if not senha:
+                return None
+            return {"usuario": str(r.get("USUARIO")).strip(), "senha": senha,
+                    "ativo": core.chave(r.get("ATIVO")) not in _INATIVOS}
+    return None
 
 
 def usuario_autenticado():
-    """Nome do usuário do token enviado em 'Authorization: Bearer ...' (ou None)."""
+    """Nome do usuário do token enviado em 'Authorization: Bearer ...' (ou None).
+    Confere na planilha se o usuário continua ativo e com a mesma senha."""
     cab = request.headers.get("Authorization", "")
-    if not _senha() or not cab.startswith("Bearer "):
+    if not cab.startswith("Bearer "):
         return None
     try:
-        return _serializer().loads(cab[7:], max_age=TOKEN_VALIDADE).get("u") or "usuário"
+        dados = _serializer().loads(cab[7:], max_age=TOKEN_VALIDADE)
     except (BadSignature, SignatureExpired):
         return None
+    nome = dados.get("u")
+    if not nome:
+        return None
+    try:
+        u = _buscar_usuario(nome)
+    except Exception:
+        return nome   # planilha fora do ar neste instante: mantém quem já tinha sessão válida
+    if not u or not u["ativo"] or _marca(u["senha"]) != dados.get("h"):
+        return None
+    return u["usuario"]
 
 
 def autenticado():
@@ -344,8 +445,6 @@ def _usuario():
 def _exigir_login():
     if request.endpoint == "frotashow.rota_login" or request.method == "OPTIONS":
         return None
-    if not _senha():
-        return _erro("O servidor ainda não tem senha configurada (variável FROTASHOW_SENHA no Render).", 503)
     if not autenticado():
         return _erro("Faça login para continuar.", 401)
     return None
@@ -353,24 +452,26 @@ def _exigir_login():
 
 @bp.post("/login")
 def rota_login():
-    if not _senha():
-        return _erro("O servidor ainda não tem senha configurada (variável FROTASHOW_SENHA no Render).", 503)
     ip = request.headers.get("X-Forwarded-For", request.remote_addr or "?").split(",")[0].strip()
     agora = time.time()
     recentes = [t for t in _falhas.get(ip, []) if agora - t < 300]
     if len(recentes) >= 5:
         return _erro("Muitas tentativas. Aguarde alguns minutos e tente de novo.", 429)
     corpo = request.get_json(silent=True) or {}
-    if not hmac.compare_digest(str(corpo.get("senha", "")).encode(), _senha().encode()):
+    try:
+        u = _buscar_usuario(corpo.get("usuario", ""))
+        if u is None and not any(str(r.get("USUARIO", "")).strip() for r in get_repo().ler(ABA_USUARIOS, CAB_USUARIOS)):
+            return _erro("Ainda não há usuários cadastrados. Abra a aba USUARIOS da planilha e cadastre o primeiro.", 503)
+    except Exception as e:
+        return _erro(f"Não consegui consultar a aba USUARIOS da planilha: {e}", 503)
+    digitada = str(corpo.get("senha", "")).strip().encode()
+    esperada = (u["senha"] if u else "").encode()
+    if u is None or not u["ativo"] or not hmac.compare_digest(digitada, esperada):
         _falhas[ip] = recentes + [agora]
-        return _erro("Senha incorreta.", 401)
+        return _erro("Usuário ou senha incorretos.", 401)
     _falhas.pop(ip, None)
-    usuario = (str(corpo.get("usuario", "")).strip() or "usuário")[:60]
-    return jsonify({"status": "success", "token": _serializer().dumps({"u": usuario}), "usuario": usuario})
-
-
-def _erro(e, codigo=500):
-    return jsonify({"status": "error", "message": str(e)}), codigo
+    return jsonify({"status": "success", "usuario": u["usuario"],
+                    "token": _serializer().dumps({"u": u["usuario"], "h": _marca(u["senha"])})})
 
 
 @bp.get("/pedidos")
@@ -432,6 +533,8 @@ def rota_reagendar(pid):
         return _erro(e, 400)
     except LookupError as e:
         return _erro(e, 404)
+    except PermissionError as e:
+        return _erro(e, 409)
     except Exception as e:
         return _erro(e)
 
@@ -442,6 +545,25 @@ def rota_excluir(pid):
         return jsonify({"status": "success", **excluir(get_repo(), pid, _usuario())})
     except LookupError as e:
         return _erro(e, 404)
+    except PermissionError as e:
+        return _erro(e, 409)
+    except Exception as e:
+        return _erro(e)
+
+
+@bp.get("/estado")
+def rota_estado():
+    try:
+        return jsonify({"status": "success", **est.estado(get_repo(), fresh=request.args.get("fresh") == "1")})
+    except Exception as e:
+        return _erro(e)
+
+
+@bp.post("/estado/aplicar")
+def rota_estado_aplicar():
+    try:
+        corpo = request.get_json(silent=True) or {}
+        return jsonify({"status": "success", **est.aplicar(get_repo(), corpo.get("mudancas"), _usuario())})
     except Exception as e:
         return _erro(e)
 
