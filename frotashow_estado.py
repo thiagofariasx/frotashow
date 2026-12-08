@@ -23,6 +23,8 @@ CAB_VIAGENS = ["ID_VIAGEM", "DATA", "PLACA", "MODELO", "MOTORISTA", "AUXILIAR_1"
 CAB_PARADAS = ["ID_VIAGEM", "PARADA", "ENTRADA", "SAIDA"]
 CAB_EQUIPE = ["TIPO", "NOME", "DETALHE", "ATIVO", "CAPACIDADE"]
 CAB_EXCLUIDOS = ["DATA_HORA", "USUARIO", "TIPO", "ID", "MOTIVO", "DADOS"]
+ABA_IGNORADAS = "INCONSISTENCIAS_REJEITADAS"   # decisões de manter o que está na base (não volta a acusar)
+CAB_IGNORADAS = ["DATA_HORA", "USUARIO", "PEDIDO", "TIPO", "VALOR_BASE", "VALOR_CLIF", "MOTIVO", "ATIVO"]
 CAB_UNIDADES = ["UNIDADE", "ATIVO"]
 CAB_AUDIT = ["DATA_HORA", "USUARIO", "ACAO", "PEDIDO", "CAMPO", "ANTES", "DEPOIS", "DETALHE"]
 COLUNAS_EXTRAS_PEDIDOS = ["CRITICO", "MOTIVO_CRITICO", "CONFERIDO_EM", "HISTORICO"]
@@ -101,7 +103,7 @@ def garantir_estrutura(repo):
     if _estrutura_ok:
         return
     for aba, cab in ((ABA_VIAGENS, CAB_VIAGENS), (ABA_PARADAS, CAB_PARADAS), (ABA_EQUIPE, CAB_EQUIPE),
-                     (ABA_UNIDADES, CAB_UNIDADES), (ABA_AUDIT, CAB_AUDIT), (ABA_EXCLUIDOS, CAB_EXCLUIDOS),
+                     (ABA_UNIDADES, CAB_UNIDADES), (ABA_AUDIT, CAB_AUDIT), (ABA_EXCLUIDOS, CAB_EXCLUIDOS), (ABA_IGNORADAS, CAB_IGNORADAS),
                      (ABA_PEDIDOS, CAB_PEDIDOS + COLUNAS_EXTRAS_PEDIDOS)):
         repo.garantir_colunas(aba, cab)
     _estrutura_ok = True
@@ -234,7 +236,11 @@ def aplicar(repo, mudancas, usuario="web", adm=False):
                 vid = _s(tr.get("id"))
                 if not vid:
                     continue
-                if viagem(vid):   # outra pessoa já criou esse número: pega o próximo livre do dia
+                existente = viagem(vid)
+                if existente is not None and core.chave(existente.get("PLACA")) == core.chave(tr.get("plate")) \
+                        and nv(valor_para_sheet("date", tr.get("date"))) == nv(core.fmt_data(core.parse_data(existente.get("DATA")))):
+                    continue      # é a mesma viagem reenviada (ex.: depois de erro de rede): não cria outra
+                if existente is not None:   # outra pessoa já criou esse número: pega o próximo livre do dia
                     pre = vid.rsplit("-", 1)[0] + "-"
                     usados = [int(_s(r["ID_VIAGEM"])[len(pre):]) for r in VG.rows
                               if _s(r.get("ID_VIAGEM")).startswith(pre) and _s(r["ID_VIAGEM"])[len(pre):].isdigit()]
@@ -394,10 +400,21 @@ def aplicar(repo, mudancas, usuario="web", adm=False):
 
         for tipo, ident, motivo, dados in lixeira:   # cópia antes de apagar
             arquivar(repo, usuario, tipo, ident, motivo, dados)
-        for aba in (VG, PR, PD, EQ, UN):
-            aba.gravar(repo)
-        try:                  # a auditoria não pode derrubar uma alteração que já foi gravada
-            repo.append_linhas(ABA_AUDIT, CAB_AUDIT, trilha)
-        except Exception as e:
-            print(f"[FrotaShow] auditoria não gravada ({e}): {trilha}")
+        abas = (VG, PR, PD, EQ, UN)
+        if hasattr(repo, "gravar_lote"):              # 1 só escrita no Google para todas as abas
+            repo.gravar_lote([(a.nome, l, c, v) for a in abas for (l, c, v) in a.edits if l not in a.excluir],
+                             [(a.nome, a.cab, [{k: v for k, v in n.items() if not k.startswith("_")} for n in a.novos])
+                              for a in abas if a.novos])
+            for a in abas:
+                repo.excluir_linhas(a.nome, a.excluir)
+        else:
+            for a in abas:
+                a.gravar(repo)
+        if hasattr(repo, "auditar_async"):            # o histórico é gravado em segundo plano (com novas tentativas)
+            repo.auditar_async(ABA_AUDIT, CAB_AUDIT, trilha)
+        else:
+            try:
+                repo.append_linhas(ABA_AUDIT, CAB_AUDIT, trilha)
+            except Exception as e:
+                print(f"[FrotaShow] auditoria não gravada ({e}): {trilha}")
     return {"aplicadas": aplicadas, "conflitos": conflitos, "remap": remap}

@@ -103,7 +103,9 @@ class Repo:
         self._cache = {}
         self._abas = {}
         self._cabs = {}
+        self._ultima = {}               # última linha preenchida de cada aba (da última leitura completa)
         self._lock = threading.RLock()
+        self._fila = None               # auditoria em segundo plano
 
     def _planilha(self):
         if self._ss is None:
@@ -173,6 +175,7 @@ class Repo:
                 return set()
             agora = time.time()
             for n, vr in zip(faltam, resp.get("valueRanges", [])):
+                self._ultima[n] = len(vr.get("values", []))
                 cab, linhas = _linhas_de(vr.get("values", []))
                 self._cache[n] = (agora, linhas)
                 if cab:
@@ -195,6 +198,7 @@ class Repo:
                     if linhas is None or fresh:
                         raise
                     return [dict(r) for r in linhas]   # cópia antiga é melhor que erro (só em leituras de exibição)
+                self._ultima[nome] = len(valores)
                 cab, linhas = _linhas_de(valores)
                 self._cache[nome] = (time.time(), linhas)
                 if cab:
@@ -235,12 +239,71 @@ class Repo:
         ws = self._aba(nome, cab_padrao)
         cab = self.cabecalho(nome) or cab_padrao
         inicio = max(len(com_retentativa(ws.col_values, 1)), 1) + 1
+        self._ultima.pop(nome, None)
         valores = [[r.get(h, "") for h in cab] for r in linhas]
         fim = inicio + len(valores) - 1
         if ws.row_count < fim:
             com_retentativa(ws.add_rows, fim - ws.row_count + 50)
         com_retentativa(ws.update, range_name=f"A{inicio}", values=valores)
         self.invalidar(nome)
+
+    def gravar_lote(self, edits, novos):
+        """Grava, numa só chamada ao Google, células de várias abas e linhas novas no fim de cada aba.
+        edits: [(aba, linha, coluna, valor)]   novos: [(aba, cabeçalho_padrão, [dicts])]
+        Use logo depois de uma leitura nova das abas (dentro do bloqueio de escrita)."""
+        dados, mexidas = [], set()
+        for aba, linha, col, valor in edits:
+            cab = self.cabecalho(aba)
+            dados.append({"range": f"'{aba}'!" + rowcol_to_a1(linha, self._coluna(aba, cab, col)), "values": [[valor]]})
+            mexidas.add(aba)
+        for aba, cab_padrao, linhas in novos:
+            if not linhas:
+                continue
+            ws = self._aba(aba, cab_padrao)
+            cab = self.cabecalho(aba) or cab_padrao
+            ultima = self._ultima.get(aba)
+            if ultima is None:
+                ultima = len(com_retentativa(ws.col_values, 1))
+            inicio = max(ultima, 1) + 1
+            fim = inicio + len(linhas) - 1
+            if ws.row_count < fim:
+                com_retentativa(ws.add_rows, fim - ws.row_count + 50)
+            dados.append({"range": f"'{aba}'!A{inicio}", "values": [[r.get(h, "") for h in cab] for r in linhas]})
+            self._ultima[aba] = fim
+            mexidas.add(aba)
+        if dados:
+            com_retentativa(self._planilha().values_batch_update, {"valueInputOption": "RAW", "data": dados})
+        for aba in mexidas:
+            self.invalidar(aba)
+
+    def auditar_async(self, nome, cab, linhas):
+        """Põe as linhas de auditoria numa fila gravada em segundo plano (com novas tentativas), para a tela
+        não esperar por elas. Nada é descartado: se o Google recusar, tenta de novo depois."""
+        if not linhas:
+            return
+        with self._lock:
+            if self._fila is None:
+                import queue
+                self._fila = queue.Queue()
+                threading.Thread(target=self._gravar_fila, daemon=True).start()
+        self._fila.put((nome, cab, list(linhas)))
+
+    def _gravar_fila(self):
+        while True:
+            nome, cab, linhas = self._fila.get()
+            for tentativa in range(30):
+                try:
+                    with _ESCRITA:
+                        self.append_linhas(nome, cab, linhas)
+                    break
+                except Exception as e:
+                    print(f"[FrotaShow] auditoria aguardando para gravar ({e}); nova tentativa em 10s")
+                    time.sleep(10)
+            else:
+                print(f"[FrotaShow] AUDITORIA NÃO GRAVADA: {linhas}")
+
+    def pendencias_auditoria(self):
+        return self._fila.qsize() if self._fila else 0
 
     def set_celulas(self, nome, atualizacoes):
         """atualizacoes: [(linha, nome_da_coluna, valor)]"""
@@ -262,6 +325,7 @@ class Repo:
         pedidos = [{"deleteDimension": {"range": {"sheetId": ws.id, "dimension": "ROWS",
                                                   "startIndex": l - 1, "endIndex": l}}} for l in linhas]
         com_retentativa(self._planilha().batch_update, {"requests": pedidos})
+        self._ultima.pop(nome, None)
         self.invalidar(nome)
 
     def excluir_linha(self, nome, linha):
@@ -287,7 +351,8 @@ class Repo:
 # ------------------------------------------------------------------ serviço
 
 def carregar(repo, fresh=False):
-    lidas = repo.precarregar([ABA_PEDIDOS, ABA_CLIF, ABA_RESUMO, ABA_DEPARA], fresh=fresh)
+    est.garantir_estrutura(repo)
+    lidas = repo.precarregar([ABA_PEDIDOS, ABA_CLIF, ABA_RESUMO, ABA_DEPARA, est.ABA_IGNORADAS], fresh=fresh)
     f = lambda n: fresh and n not in lidas          # a aba acabou de vir do Google: não lê de novo
     pedidos = repo.ler(ABA_PEDIDOS, CAB_PEDIDOS, fresh=f(ABA_PEDIDOS))
     clif = core.indexar_clif(repo.ler(ABA_CLIF, fresh=f(ABA_CLIF)))
@@ -296,13 +361,54 @@ def carregar(repo, fresh=False):
     return pedidos, clif, resumo, depara
 
 
+def _nb(v):
+    return str(v if v is not None else "").strip().upper()
+
+
+def _rejeitadas(repo):
+    """Inconsistências que alguém decidiu manter como estão na base: (pedido, tipo, valor_da_base)."""
+    return {(str(core.norm_pedido(r.get("PEDIDO"))), str(r.get("TIPO", "")).strip(), _nb(r.get("VALOR_BASE")))
+            for r in repo.ler(est.ABA_IGNORADAS, est.CAB_IGNORADAS)
+            if core.chave(r.get("ATIVO")) not in _INATIVOS}
+
+
+def _confrontar(repo, pedidos, clif, depara):
+    """Confronto com o CLIF sem as inconsistências rejeitadas (se o valor da base mudar, volta a ser conferido)."""
+    rej = _rejeitadas(repo)
+    return [i for i in core.confrontar(pedidos, clif, depara)
+            if (str(i["pedido"]), i["tipo"], _nb(i["valor_base"])) not in rej]
+
+
 def listar_inconsistencias(repo, fresh=False):
     pedidos, clif, resumo, depara = carregar(repo, fresh)
     if not clif:
         return {"inconsistencias": [], "resumo": core.resumo_inconsistencias([]),
                 "aviso": "A base do CLIF está vazia (sincronização em andamento?). Nada foi confrontado."}
-    incs = core.confrontar(pedidos, clif, depara)
+    incs = _confrontar(repo, pedidos, clif, depara)
     return {"inconsistencias": incs, "resumo": core.resumo_inconsistencias(incs)}
+
+
+def _registrar_rejeicao(repo, usuario, pid, tipo, base, clif, motivo):
+    return {"DATA_HORA": datetime.now().strftime("%d/%m/%Y %H:%M:%S"), "USUARIO": usuario, "PEDIDO": pid,
+            "TIPO": tipo, "VALOR_BASE": "" if base is None else str(base), "VALOR_CLIF": "" if clif is None else str(clif),
+            "MOTIVO": motivo, "ATIVO": "SIM"}
+
+
+def rejeitar(repo, ids=None, tipo=None, motivo="", usuario="web"):
+    """Mantém o que está na base: a inconsistência deixa de aparecer (fica registrada quem decidiu e por quê)."""
+    ids = set(ids or [])
+    est.garantir_estrutura(repo)
+    with _ESCRITA:
+        pedidos, clif, resumo, depara = carregar(repo, fresh=True)
+        alvo = [i for i in _confrontar(repo, pedidos, clif, depara) if i["id"] in ids or (tipo and i["tipo"] == tipo)]
+        linhas = [_registrar_rejeicao(repo, usuario, i["pedido"], i["tipo"], i["valor_base"], i["valor_clif"],
+                                      str(motivo or "").strip()) for i in alvo]
+        repo.append_linhas(est.ABA_IGNORADAS, est.CAB_IGNORADAS, linhas)
+        repo.auditar_async(ABA_AUDIT, CAB_AUDIT, [
+            _auditar(repo, usuario, "REJEITAR_INCONSISTENCIA", i["pedido"], i["campo"], i["valor_base"], i["valor_clif"],
+                     f"{i['tipo']} · mantido o valor da base" + (f" · motivo: {str(motivo).strip()}" if str(motivo or "").strip() else ""))
+            for i in alvo])
+    return {"rejeitadas": len(alvo), "nao_aplicadas": sorted(ids - {i["id"] for i in alvo})}
 
 
 def atualizar_derivados(repo):
@@ -357,7 +463,7 @@ def aceitar(repo, ids=None, tipo=None, usuario="web"):
         pedidos, clif, resumo, depara = carregar(repo, fresh=True)
         if not clif:
             raise BaseCLIFVazia("RELA_CLIF_GERAL está vazia; nada foi corrigido.")
-        incs = core.confrontar(pedidos, clif, depara)
+        incs = _confrontar(repo, pedidos, clif, depara)
         alvo = [i for i in incs if i["corrigivel"] and (i["id"] in ids or (tipo and i["tipo"] == tipo))]
         linha_de = {}
         for p in pedidos:
@@ -413,6 +519,9 @@ def reagendar(repo, pid, data_iso, motivo, usuario="web"):
         edits = [(p["_linha"], "DATA_EXPEDICAO", core.fmt_data(d)), (p["_linha"], "HISTORICO", (hist + "\n" if hist else "") + linha)]
         edits += [(p["_linha"], c, "") for c in ("ID_VIAGEM", "CONFERENTE", "CONFERIDO_EM")]   # volta para a doca
         repo.set_celulas(ABA_PEDIDOS, edits)
+        # a data nova foi decidida por alguém: não volta para Inconsistências por divergir do CLIF
+        repo.append_linhas(est.ABA_IGNORADAS, est.CAB_IGNORADAS, [_registrar_rejeicao(
+            repo, usuario, pid, "DATA_DIVERGENTE", core.fmt_data(d), "", "reagendado: " + str(motivo).strip())])
         repo.append_linhas(ABA_AUDIT, CAB_AUDIT, [_auditar(repo, usuario, "REAGENDAR", pid, "DATA_EXPEDICAO",
                                                            antes, core.fmt_data(d), str(motivo).strip())])
     return {"pedido": pid, "data": core.fmt_data(d)}
@@ -752,6 +861,71 @@ def rota_aceitar():
         return _erro(e)
 
 
+@bp.post("/inconsistencias/rejeitar")
+def rota_rejeitar():
+    try:
+        corpo = request.get_json(silent=True) or {}
+        if not corpo.get("ids") and not corpo.get("tipo"):
+            return _erro("Informe 'ids' ou 'tipo'.", 400)
+        return jsonify({"status": "success", **rejeitar(get_repo(), corpo.get("ids"), corpo.get("tipo"),
+                                                         corpo.get("motivo"), _usuario())})
+    except Exception as e:
+        return _erro(e)
+
+
+def historico_pedido(repo, pid):
+    """Tudo o que aconteceu com o pedido e com as viagens em que ele esteve (ordem cronológica)."""
+    est.garantir_estrutura(repo)
+    repo.precarregar([ABA_AUDIT, est.ABA_EXCLUIDOS, ABA_PEDIDOS])
+    aud = [{k: v for k, v in r.items() if not k.startswith("_")} for r in repo.ler(ABA_AUDIT, CAB_AUDIT)]
+    alvo = str(pid)
+    meus = [r for r in aud if str(core.norm_pedido(r.get("PEDIDO"))) == alvo]
+    viagens = {str(r.get("DEPOIS", "")).strip() for r in meus if r.get("ACAO") == "ATRIBUIR_PEDIDO"}
+    viagens |= {str(r.get("ANTES", "")).strip() for r in meus if r.get("ACAO") == "ATRIBUIR_PEDIDO"}
+    for p in repo.ler(ABA_PEDIDOS, CAB_PEDIDOS):
+        if core.norm_pedido(p.get("ID_PEDIDO")) == pid:
+            viagens.add(str(p.get("ID_VIAGEM", "") or "").strip())
+    viagens.discard("")
+
+    def da_viagem(r):
+        if str(r.get("PEDIDO", "")).strip():
+            return None
+        det = str(r.get("DETALHE", "") or "")
+        for v in viagens:
+            if det == v or det.startswith(v + " ") or (r.get("ACAO") == "VIAGEM_CRIAR" and str(r.get("DEPOIS")) == v) \
+                    or (r.get("ACAO") == "VIAGEM_EXCLUIR" and str(r.get("ANTES")) == v):
+                return v
+        return None
+    itens = []
+    for i, r in enumerate(aud):
+        v = da_viagem(r)
+        if str(core.norm_pedido(r.get("PEDIDO"))) == alvo or v:
+            itens.append(dict(r, VIAGEM=v or "", _ordem=i))
+    for r in repo.ler(est.ABA_EXCLUIDOS, est.CAB_EXCLUIDOS):
+        if str(r.get("ID", "")).strip() == alvo or str(r.get("ID", "")).strip() in viagens:
+            itens.append({"DATA_HORA": r.get("DATA_HORA"), "USUARIO": r.get("USUARIO"),
+                          "ACAO": "EXCLUSAO_ARQUIVADA", "CAMPO": r.get("TIPO"), "ANTES": r.get("ID"), "DEPOIS": "",
+                          "DETALHE": "motivo: " + str(r.get("MOTIVO", "")), "VIAGEM": "", "_ordem": 10 ** 9})
+    def quando(r):
+        try:
+            return datetime.strptime(str(r.get("DATA_HORA", "")), "%d/%m/%Y %H:%M:%S")
+        except ValueError:
+            return datetime.min
+    itens.sort(key=lambda r: (quando(r), r["_ordem"]))
+    for r in itens:
+        r.pop("_ordem", None)
+    return {"pedido": pid, "viagens": sorted(viagens), "itens": itens,
+            "pendentes": repo.pendencias_auditoria() if hasattr(repo, "pendencias_auditoria") else 0}
+
+
+@bp.get("/pedidos/<int:pid>/historico")
+def rota_historico_pedido(pid):
+    try:
+        return jsonify({"status": "success", **historico_pedido(get_repo(), pid)})
+    except Exception as e:
+        return _erro(e)
+
+
 @bp.post("/recalcular")
 def rota_recalcular():
     try:
@@ -807,7 +981,7 @@ def rota_painel():
         repo = get_repo()
         fresh = request.args.get("fresh") == "1"
         est.garantir_estrutura(repo)
-        repo.precarregar([ABA_PEDIDOS, ABA_CLIF, ABA_RESUMO, ABA_DEPARA, est.ABA_VIAGENS, est.ABA_PARADAS,
+        repo.precarregar([ABA_PEDIDOS, ABA_CLIF, ABA_RESUMO, ABA_DEPARA, est.ABA_IGNORADAS, est.ABA_VIAGENS, est.ABA_PARADAS,
                           est.ABA_EQUIPE, est.ABA_UNIDADES], fresh=fresh)
         adm = eh_adm()
         return jsonify({"status": "success", "adm": adm,

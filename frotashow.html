@@ -302,6 +302,15 @@ nav button.on kbd{border-color:#0b4f9655}
 @media(max-width:1280px){kbd{display:none}}
 /* ===== v3 ===== */
 nav button[hidden],dialog [hidden]{display:none!important}
+.hbtn{display:inline-grid;place-items:center;width:24px;height:24px;margin-left:4px;border:0;border-radius:6px;background:transparent;color:var(--mut);cursor:pointer;vertical-align:middle;opacity:.7;transition:opacity var(--t),background var(--t),color var(--t)}
+.hbtn:hover,.hbtn:focus-visible{opacity:1;background:var(--line);color:var(--ink)}
+dialog.wide{width:min(760px,96vw)}
+.tl{list-style:none;margin:12px 0 0;padding:0 0 0 14px;border-left:2px solid var(--line);max-height:60vh;overflow:auto}
+.tl li{position:relative;display:grid;grid-template-columns:132px minmax(0,1fr) auto;gap:4px 12px;padding:8px 0;border-bottom:1px solid var(--line);font-size:13.5px;animation:fadeUp .25s var(--e-out) both}
+.tl li:before{content:"";position:absolute;left:-20px;top:13px;width:10px;height:10px;border-radius:50%;background:var(--surf);border:2px solid var(--gh)}
+.tl time{color:var(--mut);font-variant-numeric:tabular-nums;font-size:12.5px}
+.tl small{color:var(--mut);white-space:nowrap}
+@media(max-width:600px){.tl li{grid-template-columns:1fr}}
 .snow{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;background:#dff1ff;color:#0b6bb8;font-size:11px;line-height:1;vertical-align:middle;margin-left:3px;cursor:help}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .snow{background:#123a5a;color:#9fd3ff}}
 .day .snow{width:16px;height:16px;font-size:10px;margin:0}
@@ -544,7 +553,7 @@ function renderCal(){
  Object.keys(MACROS).map(m=>{const l=os.filter(o=>o.macro===m);if(!l.length)return'';
   return `<tr class="grp" style="--c:${col(m)}"><td colspan="7">${m} · ${new Set(l.map(o=>o.dest)).size} unidades · ${l.length} pedidos · ${sum(l,'vol')} vol.</td></tr>`+
   l.map(o=>{const t=S.trucks.find(t=>t.id===o.truck),w=o.st==='Aguardando CLIF';
-   return `<tr><td class="nw"><span class="oid">#${esc(o.id)}</span>${snow(o)}<br><small>${esc(o.cat)}${o.sec?' · '+esc(o.sec):''}</small></td><td><b>${esc(o.dest)}</b>${incMark(o)}${o.crit?' <span class="pill">⚠ crítico</span>':''}${critNote(o)}</td><td class="nw">${w?'—':`<b>${o.vol}</b> vol.<br><small>${brl(o.val)}</small>`}</td><td><span class="pill ${o.pct>=100?'ok':w?'nt':''}">${w?'aguardando CLIF':o.pct+'% · '+esc(o.st)}</span></td>
+   return `<tr><td class="nw"><span class="oid">#${esc(o.id)}</span>${snow(o)}${histBtn(o.id)}<br><small>${esc(o.cat)}${o.sec?' · '+esc(o.sec):''}</small></td><td><b>${esc(o.dest)}</b>${incMark(o)}${o.crit?' <span class="pill">⚠ crítico</span>':''}${critNote(o)}</td><td class="nw">${w?'—':`<b>${o.vol}</b> vol.<br><small>${brl(o.val)}</small>`}</td><td><span class="pill ${o.pct>=100?'ok':w?'nt':''}">${w?'aguardando CLIF':o.pct+'% · '+esc(o.st)}</span></td>
    <td>${t?`<b>${esc(t.plate)}</b><br><small>${esc(t.driver)}</small><br><span class="pill ${status(t)[1]}">${ST_ICO[status(t)[2]]} ${status(t)[0]}</span>`:'<span class="pill no">sem carro</span>'}</td><td>${o.conf?`<span class="ok">${esc(o.conf)}</span><br><small>${esc(o.confAt||'')}</small>`:'—'}</td>
    <td><div class="acts"><button class="btn alt sm" data-act="resched" data-id="${esc(o.id)}">Reagendar</button><button class="btn dng sm" data-act="delOrder" data-id="${esc(o.id)}" title="Excluir pedido" aria-label="Excluir pedido ${esc(o.id)}">✕</button></div>${(o.hist||[]).map(h=>`<div class="hist">↪ ${esc(h)}</div>`).join('')}</td></tr>`;}).join('');}).join('')+'</tbody></table>'
  :`<p class="empty">Nenhuma entrega agendada para ${fmtL(sel)}.</p>`;
@@ -576,7 +585,7 @@ function renderYard(){
  $('#filters').innerHTML=['Todos',...Object.keys(MACROS),'Críticos'].map(f=>`<button class="chip${f===filter?' on':''}" data-act="filter" data-f="${f}">${f}</button>`).join('');
  const tg=ts.map(t=>`<option value="${t.id}">${esc(t.plate)}${t.driver?' · '+esc(t.driver):''}</option>`).join('')+fr.map(f=>`<option value="new:${esc(f.plate)}">${esc(f.plate)} · ${esc(f.model)} (disponível)</option>`).join('');
  $('#dock').innerHTML=list.length?list.map(o=>`<div class="card${o.crit?' crit':''}" draggable="true" data-id="${esc(o.id)}" style="--c:${col(o.macro)}">
-  <div class="t"><span class="oid">#${esc(o.id)}${snow(o)}</span><span>${o.st==='Aguardando CLIF'?'—':o.vol+' vol.'}</span></div>
+  <div class="t"><span class="oid">#${esc(o.id)}${snow(o)}${histBtn(o.id)}</span><span>${o.st==='Aguardando CLIF'?'—':o.vol+' vol.'}</span></div>
   <div class="t"><span>${esc(o.dest)}${incMark(o)}</span></div>
   <div class="m"><span>${esc(o.macro)} · ${esc(o.cat)}</span><span>${brl(o.val)}</span></div>
   <div class="m">${o.crit?'<span class="pill">⚠ crítico</span>':''}<span class="pill ${o.pct>=100?'ok':'nt'}">${o.st==='Aguardando CLIF'?'aguardando CLIF':'separação '+o.pct+'% · '+esc(o.st)}</span></div>
@@ -604,7 +613,7 @@ function renderYard(){
   ${pct>1?`<div class="alert">Acima da capacidade em ${vol-c} volumes</div>`:''}
   <div class="g2"><label for="${t.id}_plate">Veículo</label><select id="${t.id}_plate" data-ch="trip" data-t="${t.id}" data-k="plate">${vs.map(v=>`<option value="${esc(v.plate)}"${v.plate===t.plate?' selected':''}>${esc(v.plate)} · ${esc(v.model)}</option>`).join('')}</select>
   ${f('Motorista','driver',C.mot,'Selecione')}${auxFields(t,f,C)}${f('Documentação','docResp',C.docs,'Selecione')}${f('Validação','valResp',C.conf.concat(C.docs),'Selecione')}</div>
-  <div class="load">${os.length?Object.entries(g).map(([d,l])=>`<div class="grp"><span>${esc(d)}</span><span class="mut">${l.length} ped. · ${sum(l,'vol')} vol.</span></div>`+l.map(o=>`<div class="it"><span><span class="oid">#${esc(o.id)}</span>${snow(o)} ${o.vol} vol.${o.pct<100?` <span class="pill">${o.pct}%</span>`:''}</span><span><select data-ch="conf" data-id="${esc(o.id)}" aria-label="Conferente do pedido ${esc(o.id)}">${opts(C.conf,o.conf,'Conferente')}</select><input type="time" class="tm-in" data-ch="confAt" data-id="${esc(o.id)}" value="${esc(o.confAt||'')}" aria-label="Hora da conferência"><button class="lnk r" data-act="rm" data-id="${esc(o.id)}">tirar</button></span></div>`).join('')).join(''):'<p class="empty">Arraste pedidos para cá</p>'}</div>
+  <div class="load">${os.length?Object.entries(g).map(([d,l])=>`<div class="grp"><span>${esc(d)}</span><span class="mut">${l.length} ped. · ${sum(l,'vol')} vol.</span></div>`+l.map(o=>`<div class="it"><span><span class="oid">#${esc(o.id)}</span>${snow(o)}${histBtn(o.id)} ${o.vol} vol.${o.pct<100?` <span class="pill">${o.pct}%</span>`:''}</span><span><select data-ch="conf" data-id="${esc(o.id)}" aria-label="Conferente do pedido ${esc(o.id)}">${opts(C.conf,o.conf,'Conferente')}</select><input type="time" class="tm-in" data-ch="confAt" data-id="${esc(o.id)}" value="${esc(o.confAt||'')}" aria-label="Hora da conferência"><button class="lnk r" data-act="rm" data-id="${esc(o.id)}">tirar</button></span></div>`).join('')).join(''):'<p class="empty">Arraste pedidos para cá</p>'}</div>
   <button class="btn wide" data-act="dispatch" data-id="${t.id}">Despachar viagem</button>${(t.log||[]).map(l=>`<div class="hist">↪ ${esc(l)}</div>`).join('')}</article>`;
  }).join(''):`<p class="empty panel">Nenhum veículo cadastrado. Adicione em Cadastros.</p>`;
  $$('#dock .card').forEach(c=>{
@@ -633,7 +642,7 @@ function renderDisp(){
  $('#dispList').innerHTML=ts.length?ts.map(t=>{const os=tripOrders(t),st=status(t);
   return `<article class="panel route"><div class="rh"><span class="plate">${esc(t.plate)}</span><h3>${esc(t.model)}</h3><span class="pill ${st[1]}">${st[0]}</span><small>${t.id} · despachada ${esc(t.dispAt)}</small><span style="margin-left:auto"></span><button class="btn alt sm" data-act="print" data-id="${t.id}">Imprimir romaneio</button>${ADM?`<button class="btn alt sm" data-act="unlock" data-id="${t.id}">Liberar edição</button>`:''}</div>
   <p style="margin:10px 0">Motorista <b>${esc(t.driver)}</b> · Ajudantes <b>${esc(auxOf(t).join(', ')||'—')}</b> · Isca <b>${t.isca==='SIM'?esc(t.iscas||'sim'):t.isca==='NAO'?'não':'—'}</b> · Documentação <b>${esc(t.docResp)}</b> · Validação <b>${esc(t.valResp)}</b> · <b>${sum(os,'vol')} vol.</b> · <b>${brl(sum(os,'val'))}</b></p>
-  <div class="tw"><table class="tbl"><thead><tr><th>Pedido</th><th>Destino</th><th>Categoria</th><th>Vol.</th><th>Valor</th><th>Conferente</th><th>Hora</th></tr></thead><tbody>${os.map(o=>`<tr><td class="nw"><span class="oid">#${esc(o.id)}</span>${snow(o)}</td><td>${esc(o.dest)}${o.crit?' <span class="pill">⚠</span>':''}</td><td>${esc(o.cat)}</td><td>${o.vol}</td><td>${brl(o.val)}</td><td>${esc(o.conf)}</td><td>${esc(o.confAt)}</td></tr>`).join('')}</tbody></table></div>${(t.log||[]).map(l=>`<div class="hist">↪ ${esc(l)}</div>`).join('')}</article>`;}).join('')
+  <div class="tw"><table class="tbl"><thead><tr><th>Pedido</th><th>Destino</th><th>Categoria</th><th>Vol.</th><th>Valor</th><th>Conferente</th><th>Hora</th></tr></thead><tbody>${os.map(o=>`<tr><td class="nw"><span class="oid">#${esc(o.id)}</span>${snow(o)}${histBtn(o.id)}</td><td>${esc(o.dest)}${o.crit?' <span class="pill">⚠</span>':''}</td><td>${esc(o.cat)}</td><td>${o.vol}</td><td>${brl(o.val)}</td><td>${esc(o.conf)}</td><td>${esc(o.confAt)}</td></tr>`).join('')}</tbody></table></div>${(t.log||[]).map(l=>`<div class="hist">↪ ${esc(l)}</div>`).join('')}</article>`;}).join('')
   :`<p class="empty panel">Nenhum caminhão despachado em ${fmtL(sel)}.</p>`;
 }
 
@@ -831,22 +840,31 @@ function fsDiff(){
  /* cadastros: gravados direto pela API (só ADM), não pelo diff */
  return ch;}
 const fsBusy=()=>pushing||!!(pushTimer&&BASE&&fsDiff().length);   // enviando, ou há alteração local ainda não enviada
-function fsSchedule(){if(!BASE)return;clearTimeout(pushTimer);pushTimer=setTimeout(fsPush,500);}
-let pushTries=0;
+function fsSchedule(){if(!BASE)return;clearTimeout(pushTimer);clearTimeout(bgT);pushTimer=setTimeout(fsPush,600);}
+let pushTries=0,bgT=null;
+/* Envia só o que mudou desde o último envio CONFIRMADO. Depois de salvar, a base local avança para o que foi
+   enviado (sem esperar recarregar do Google): assim mexer rápido não reenvia nada nem cria conflito falso. */
 async function fsPush(){
  pushTimer=null;if(!BASE)return;if(pushing){fsSchedule();return;}
- const ch=fsDiff();if(!ch.length)return;
+ const snap=fsClone(fsSlices()),ch=fsDiff();if(!ch.length)return;
  pushing=true;setSave('Salvando…','ing');let r=null,err=null;
  try{r=await api(API+'/estado/aplicar',{method:'POST',body:{mudancas:ch}});}catch(e){err=e;}
  pushing=false;
  if(err&&(err.cota||/conex/i.test(err.message))&&pushTries<4){   // Google no limite ou rede oscilando: guarda a alteração e tenta de novo
   pushTries++;setSave('Aguardando o Google… nova tentativa','ing');clearTimeout(pushTimer);pushTimer=setTimeout(fsPush,4000*pushTries);return;}
  pushTries=0;
- await refreshAll(true);                                   // a verdade volta do Google Sheets
- if(err){setSave('Não salvo','err');msg('Não consegui salvar a alteração ('+err.message+'). A tela foi atualizada com os dados do servidor.');}
- else if(!(r.conflitos&&r.conflitos.length))setSave('Salvo ✓','ok');
- else{setSave('');const m=[...new Set(r.conflitos.map(c=>c.motivo))].slice(0,5);
-  msg('Outra pessoa alterou os mesmos dados ao mesmo tempo, então parte da sua alteração não foi aplicada: '+m.join(' · ')+' A tela mostra a versão mais recente.');}}
+ if(err){setSave('Não salvo','err');await refreshAll(true);msg('Não consegui salvar a alteração ('+err.message+'). A tela foi atualizada com os dados do servidor.');return;}
+ const rm=r.remap||{};                                          // número de viagem já usado por outra pessoa: troca aqui também
+ if(Object.keys(rm).length){const f=id=>rm[id]||id;
+  S.trucks.forEach(t=>t.id=f(t.id));S.orders.forEach(o=>{if(o.truck)o.truck=f(o.truck);});
+  snap.trucks.forEach(t=>t.id=f(t.id));Object.values(snap.ovl).forEach(v=>{if(v.truck)v.truck=f(v.truck);});_save();render();}
+ BASE={...BASE,trucks:snap.trucks,ovl:snap.ovl};               // o que foi enviado agora é a base
+ STOPFIX={};
+ if(r.conflitos&&r.conflitos.length){setSave('');const m=[...new Set(r.conflitos.map(c=>c.motivo))].slice(0,5);
+  await refreshAll(true);msg('Parte da alteração não foi aplicada: '+m.join(' · ')+' A tela mostra a versão mais recente.');return;}
+ setSave('Salvo ✓','ok');
+ if(fsDiff().length)fsSchedule();                               // mexeu enquanto salvava: envia o resto
+ else{clearTimeout(bgT);bgT=setTimeout(()=>{if(!fsBusy())refreshAll();},4000);}}   // confere com o servidor em segundo plano
 const _save=save;save=function(){_save();if(!applying)fsSchedule();};
 
 function applyServer(jp,je,ji){
@@ -857,7 +875,7 @@ function applyServer(jp,je,ji){
    vol:p.volume||0,val:p.valor||0,crit:!!p.critico,motivo:p.motivo_critico||'',
    truck:p.viagem||null,conf:p.conferente||'',confAt:p.conferido_em||'',hist:p.historico||[]};});
  S.trucks=je.trucks.map(t=>({...t,stops:t.stops||{}}));
- S.crew=fsClone(je.crew);S.fleet=fsClone(je.fleet);S.units=[...je.units];STOPFIX={};DELMOT={};
+ S.crew=fsClone(je.crew);S.fleet=fsClone(je.fleet);S.units=[...je.units];DELMOT={};
  const sl=fsSlices();
  BASE={trucks:fsClone(S.trucks),ovl:fsClone(sl.ovl),units:[...je.units],crew:fsClone(je.crew),fleet:fsClone(je.fleet)};
  DERIVED=new Set();S.orders.forEach(o=>{if(o.dest&&!S.units.includes(o.dest)){S.units.push(o.dest);DERIVED.add(o.dest);}});
@@ -886,8 +904,8 @@ function renderInc(){
  $('#incSub').innerHTML=incFilter?`Só o pedido #${esc(incFilter)} · <button class="lnk" data-act="incClear">ver todas</button>`:`${INCS.length} no total`;
  if(!l.length){el.innerHTML=`<p class="empty panel">${esc(INC_AVISO||'Nenhuma inconsistência: a base está conferida com o CLIF. ✓')}</p>`;return;}
  el.innerHTML=Object.keys(by).map(t=>{const g=by[t],fix=g.filter(i=>i.corrigivel).length;
-  return `<div class="panel" style="margin-bottom:14px"><div class="rh"><h3>${esc(INC_LABEL[t]||t)} <small>(${g.length})</small></h3>${fix?`<button class="btn sm" style="margin-left:auto" data-act="incAll" data-t="${t}">${fix===1?'Aceitar a correção':'Aceitar as '+fix+' correções'}</button>`:''}</div>
-  <div class="tw"><table class="tbl"><thead><tr><th>Pedido</th><th>Na base</th><th>No CLIF</th><th>O que aconteceu</th><th></th></tr></thead><tbody>${g.map(i=>`<tr><td class="nw"><span class="oid">#${i.pedido}</span></td><td>${esc(i.valor_base==null||i.valor_base===''?'—':i.valor_base)}</td><td>${esc(i.valor_clif==null||i.valor_clif===''?'—':i.valor_clif)}</td><td><small>${esc(i.mensagem)}</small></td><td>${i.corrigivel?`<button class="btn alt sm" data-act="incOne" data-id="${esc(i.id)}">Aceitar</button>`:''}</td></tr>`).join('')}</tbody></table></div></div>`;}).join('');}
+  return `<div class="panel" style="margin-bottom:14px"><div class="rh"><h3>${esc(INC_LABEL[t]||t)} <small>(${g.length})</small></h3><span style="margin-left:auto"></span>${fix?`<button class="btn sm" data-act="incAll" data-t="${t}">${fix===1?'Aceitar o CLIF':'Aceitar o CLIF nas '+fix}</button>`:''}<button class="btn dng sm" data-act="incRejAll" data-t="${t}">${g.length===1?'Manter a base':'Manter a base nas '+g.length}</button></div>
+  <div class="tw"><table class="tbl"><thead><tr><th>Pedido</th><th>Na base</th><th>No CLIF</th><th>O que aconteceu</th><th></th></tr></thead><tbody>${g.map(i=>`<tr><td class="nw"><span class="oid">#${i.pedido}</span></td><td>${esc(i.valor_base==null||i.valor_base===''?'—':i.valor_base)}</td><td>${esc(i.valor_clif==null||i.valor_clif===''?'—':i.valor_clif)}</td><td><small>${esc(i.mensagem)}</small></td><td><span class="acts">${i.corrigivel?`<button class="btn alt sm" data-act="incOne" data-id="${esc(i.id)}" title="Troca o valor da base pelo do CLIF">Aceitar CLIF</button>`:''}<button class="btn dng sm" data-act="incRej" data-id="${esc(i.id)}" title="Mantém o que está na base e para de acusar">Rejeitar</button>${histBtn(i.pedido)}</span></td></tr>`).join('')}</tbody></table></div></div>`;}).join('');}
 async function aceitarInc(body){
  try{const r=await api(API+'/inconsistencias/aceitar',{method:'POST',body});toast(r.aplicadas===1?'1 correção aplicada na base':`${r.aplicadas} correções aplicadas na base`);await refreshNow();}
  catch(e){msg(e.message);}}
@@ -963,6 +981,49 @@ async function watchSync(){
   }else if(Date.now()-t0>20000){setSyncInfo('A sincronização não foi iniciada (o servidor pode ter reiniciado). Tente de novo.',-1,'no');break;}
   await sleep(2000);}}
  finally{syncing=false;if(btn)btn.disabled=false;if(ok)setTimeout(loadSaude,6000);}}
+
+/* ====== v4: rejeitar inconsistência + histórico do pedido ====== */
+ACT.incRej=d=>{const i=INCS.find(x=>x.id===d.id);if(!i)return;
+ form(`Rejeitar · pedido #${i.pedido}`,[{t:'note',l:`${esc(INC_LABEL[i.tipo]||i.tipo)}. Fica o que está na base (<b>${esc(i.valor_base==null||i.valor_base===''?'—':i.valor_base)}</b>) e o sistema para de acusar. Se a base mudar depois, volta a ser conferido.`},{k:'why',l:'Motivo (opcional)',t:'area'}],v=>{rejeitarInc({ids:[i.id],motivo:v.why});},'Rejeitar');};
+ACT.incRejAll=d=>{const n=INCS.filter(i=>i.tipo===d.t).length;
+ form(`Manter a base · ${INC_LABEL[d.t]||d.t}`,[{t:'note',l:`Os ${n} pedido(s) ficam com o valor que está na base e saem da lista. Fica registrado quem decidiu.`},{k:'why',l:'Motivo (opcional)',t:'area'}],v=>{rejeitarInc({tipo:d.t,motivo:v.why});},'Manter a base');};
+async function rejeitarInc(body){
+ try{const r=await api(API+'/inconsistencias/rejeitar',{method:'POST',body});toast(r.rejeitadas===1?'Inconsistência rejeitada: mantido o valor da base':`${r.rejeitadas} inconsistências rejeitadas`);await refreshNow();}
+ catch(e){msg(e.message);}}
+
+function HIST_ICO(){return '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/><path d="M12 7v5l3 2"/></svg>';}
+function histBtn(id){return `<button class="hbtn" data-act="ordHist" data-id="${esc(id)}" title="Histórico do pedido #${esc(id)}" aria-label="Histórico do pedido ${esc(id)}">${HIST_ICO()}</button>`;}
+const CAMPO_TXT={date:'Data',plate:'Placa',model:'Modelo',driver:'Motorista',aux:'Ajudante 1',aux2:'Ajudante 2',aux3:'Ajudante 3',docResp:'Documentação',valResp:'Validação',isca:'Isca',iscas:'Números das iscas',dispAt:'Despachada em',log:'Registro',DATA_EXPEDICAO:'Data',MACRO_PROJETO:'Macro',DESTINO:'Destino',PEDIDO_SECUNDARIO:'Pedido secundário'};
+const paradaNm=k=>k==='__out'?'saída do CD':k==='__ret'?'retorno ao CD':k;
+function histTxt(r){const A=r.ACAO,a=r.ANTES||'',b=r.DEPOIS||'',c=r.CAMPO||'',det=r.DETALHE||'',x=v=>`<b>${esc(v||'—')}</b>`;
+ switch(A){
+  case 'IMPORTAR':return 'Pedido importado na base';
+  case 'REAGENDAR':return `Reagendado de ${x(a)} para ${x(b)}${det?` · motivo: ${esc(det)}`:''}`;
+  case 'ATRIBUIR_PEDIDO':return b?`Colocado na viagem ${x(b)}${a?` (antes em ${esc(a)})`:''}`:`Retirado da viagem ${x(a)} (voltou para a doca)`;
+  case 'CONFERIR_PEDIDO':return c==='confAt'?`Hora da conferência: ${x(b)}${a?` (antes ${esc(a)})`:''}`:`Conferente: ${x(b||'removido')}${a?` (antes ${esc(a)})`:''}`;
+  case 'ACEITAR_CORRECAO':return `Aceita a correção do CLIF em ${esc(CAMPO_TXT[c]||c)}: ${esc(a||'—')} → ${x(b)}`;
+  case 'REJEITAR_INCONSISTENCIA':return `Inconsistência rejeitada: mantido ${x(a)} (CLIF: ${esc(b||'—')})${det?` · ${esc(det)}`:''}`;
+  case 'VINCULAR_DESTINO':return `Destinatário do CLIF ${esc(a)} vinculado à sigla ${x(b)}`;
+  case 'EXCLUIR':return `Pedido excluído · ${esc(det)}`;
+  case 'VIAGEM_CRIAR':return `Viagem ${x(b)} criada${det?` (${esc(det)})`:''}`;
+  case 'DESPACHAR':return 'Viagem despachada';
+  case 'LIBERAR_EDICAO':return 'Edição da viagem liberada';
+  case 'VIAGEM_EXCLUIR':return `Viagem ${x(a)} cancelada · ${esc(det)}`;
+  case 'PARADA_ENTRADA':case 'PARADA_SAIDA':return `${A.endsWith('ENTRADA')?'Chegada':'Saída'} registrada (${esc(paradaNm(c))}) às ${x(b)}`;
+  case 'CORRIGIR_ENTRADA':case 'CORRIGIR_SAIDA':{const m=det.split(' · motivo: ')[1];return `Horário de ${A.endsWith('ENTRADA')?'chegada':'saída'} (${esc(paradaNm(c))}) corrigido: ${esc(a)} → ${x(b)}${m?` · motivo: ${esc(m)}`:''}`;}
+  case 'VIAGEM_EDITAR':if(c==='log'){let l=[];try{l=JSON.parse(b);}catch(e){}return `Registro da viagem: ${esc(l[l.length-1]||b)}`;}
+   if(c==='isca')return `Isca: ${x(b==='SIM'?'sim':b==='NAO'?'não':b)}`;
+   return `${esc(CAMPO_TXT[c]||c)}: ${esc(a||'—')} → ${x(b)}`;
+  case 'EXCLUSAO_ARQUIVADA':return `Cópia guardada na lixeira (${esc(c)} ${esc(a)}) · ${esc(det)}`;
+  default:return `${esc(A)} ${esc(c)} ${esc(a)} → ${esc(b)} ${esc(det)}`;}}
+ACT.ordHist=async d=>{const dl=$('#dlg');dl.classList.add('wide');
+ dl.innerHTML=`<h3>Histórico do pedido #${esc(d.id)}</h3><p class="hist">Carregando…</p>`;if(!dl.open)dl.showModal();
+ try{const j=await api(`${API}/pedidos/${encodeURIComponent(d.id)}/historico`),it=j.itens||[];
+  dl.innerHTML=`<h3>Histórico do pedido #${esc(d.id)}</h3><p class="hist">Tudo o que aconteceu com o pedido e com as viagens em que ele esteve${j.viagens.length?` (${j.viagens.map(esc).join(', ')})`:''}.${j.pendentes?' Algumas alterações de agora há pouco ainda estão sendo gravadas.':''}</p>
+  <ol class="tl">${it.length?it.slice().reverse().map(r=>`<li><time>${esc(r.DATA_HORA)}</time><span>${histTxt(r)}${r.VIAGEM?` <span class="pill nt">${esc(r.VIAGEM)}</span>`:''}</span><small>${esc(r.USUARIO||'')}</small></li>`).join(''):'<li class="mut">Nenhum registro ainda.</li>'}</ol>
+  <div class="act"><button class="btn" id="fc">Fechar</button></div>`;$('#fc').onclick=()=>dl.close();}
+ catch(e){dl.innerHTML=`<p>${esc(e.message)}</p><div class="act"><button class="btn" id="fc">Fechar</button></div>`;$('#fc').onclick=()=>dl.close();}};
+$('#dlg').addEventListener('close',()=>$('#dlg').classList.remove('wide'));
 
 /* ====== v3: ajudantes, isca, torre, cadastros (ADM), dashboard ====== */
 function setAdm(v){ADM=!!v;sessionStorage.setItem('fs.adm',ADM?'1':'0');}
@@ -1074,7 +1135,7 @@ function renderDash(){const el=$('#dashBody');if(!el)return;
  </div>
  ${macros.length?`<div class="panel" style="margin-bottom:16px"><h3>Por macro-projeto</h3><div class="tw"><table class="tbl" style="margin-top:8px"><thead><tr><th>Macro</th><th>Pedidos</th><th>Volumes</th><th>Valor</th><th>Na doca</th><th>Em rota</th><th>Entregues</th></tr></thead><tbody>${macros.map(([m,l])=>`<tr><td><i class="dot" style="background:${col(m)}"></i><b>${m}</b></td><td>${l.length}</td><td>${sum(l,'vol')}</td><td>${brl(sum(l,'val'))}</td><td>${l.filter(o=>['clif','pick','exp'].includes(etapa(o))).length}</td><td>${l.filter(o=>etapa(o)==='rota').length}</td><td>${l.filter(o=>etapa(o)==='fim').length}</td></tr>`).join('')}</tbody></table></div></div>`:''}
  ${DASHK&&!DASHK.startsWith('v:')?`<div class="panel"><div class="rh"><h3>Pedidos · ${esc(DASHK==='todos'?'todos':DASHK==='frio'?'temperatura controlada':DASHK==='crit'?'críticos':DASHK==='doca'?'na doca':DASHK.startsWith('clif:')?DASHK.slice(5):(ETAPAS.find(e=>e[0]===DASHK)||[0,DASHK])[1])} <small>(${lista.length})</small></h3><button class="lnk" style="margin-left:auto" data-act="dashK" data-k="">fechar</button></div>
-  <div class="tw"><table class="tbl" style="margin-top:8px"><thead><tr><th>Pedido</th><th>Data</th><th>Destino</th><th>Macro</th><th>Vol.</th><th>CLIF</th><th>Veículo</th></tr></thead><tbody>${lista.map(o=>{const t=o.truck&&S.trucks.find(t=>t.id===o.truck);return `<tr><td class="nw"><span class="oid">#${esc(o.id)}</span>${snow(o)}${o.crit?' <span class="pill">⚠</span>':''}</td><td class="nw">${fmtL(o.date)}</td><td>${esc(o.dest)}</td><td>${esc(o.macro)}</td><td>${o.vol}</td><td><small>${esc(o.st)} · ${o.pct}%</small></td><td>${t?`<b>${esc(t.plate)}</b> <span class="pill ${status(t)[1]}">${status(t)[0]}</span>`:'<span class="mut">—</span>'}</td></tr>`;}).join('')||'<tr><td colspan="7" class="mut">Nenhum pedido.</td></tr>'}</tbody></table></div></div>`:''}`;}
+  <div class="tw"><table class="tbl" style="margin-top:8px"><thead><tr><th>Pedido</th><th>Data</th><th>Destino</th><th>Macro</th><th>Vol.</th><th>CLIF</th><th>Veículo</th></tr></thead><tbody>${lista.map(o=>{const t=o.truck&&S.trucks.find(t=>t.id===o.truck);return `<tr><td class="nw"><span class="oid">#${esc(o.id)}</span>${snow(o)}${histBtn(o.id)}${o.crit?' <span class="pill">⚠</span>':''}</td><td class="nw">${fmtL(o.date)}</td><td>${esc(o.dest)}</td><td>${esc(o.macro)}</td><td>${o.vol}</td><td><small>${esc(o.st)} · ${o.pct}%</small></td><td>${t?`<b>${esc(t.plate)}</b> <span class="pill ${status(t)[1]}">${status(t)[0]}</span>`:'<span class="mut">—</span>'}</td></tr>`;}).join('')||'<tr><td colspan="7" class="mut">Nenhum pedido.</td></tr>'}</tbody></table></div></div>`:''}`;}
 ACT.dashP=d=>{DASHP=d.p;renderDash();};
 ACT.dashK=d=>{DASHK=DASHK===d.k?'':d.k;renderDash();};
 
