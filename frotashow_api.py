@@ -9,6 +9,7 @@ Endpoints (prefixo /api/frotashow):
   POST /recalcular                 reatualiza as colunas calculadas da aba PEDIDOS
   POST /pedidos/<id>/reagendar     {"data": "2026-12-10", "motivo": "..."}
   POST /pedidos/<id>/excluir       remove o pedido da base
+  GET  /painel                     pedidos + estado + inconsistências numa só chamada (o que a tela usa)
   GET  /estado                     viagens, paradas, equipe, frota e unidades (compartilhados)
   POST /estado/aplicar             {"mudancas": [...]}  grava só o que mudou, com detecção de conflito
   GET  /saude                      conferência de abas e da última sincronização
@@ -48,8 +49,10 @@ CAB_USUARIOS = ["USUARIO", "SENHA", "ATIVO", "OBS"]
 CAB_AUDIT = ["DATA_HORA", "USUARIO", "ACAO", "PEDIDO", "CAMPO", "ANTES", "DEPOIS", "DETALHE"]
 COLUNAS_EXTRAS_PEDIDOS = est.COLUNAS_EXTRAS_PEDIDOS
 
-TTL_CACHE = {ABA_PEDIDOS: 8, ABA_USUARIOS: 20, est.ABA_VIAGENS: 8, est.ABA_PARADAS: 8, est.ABA_EQUIPE: 20, est.ABA_UNIDADES: 20}      # segundos; as demais abas só mudam quando o robô sincroniza
-TTL_PADRAO = 45
+TTL_CACHE = {ABA_PEDIDOS: 20, ABA_USUARIOS: 90, est.ABA_VIAGENS: 15, est.ABA_PARADAS: 15, est.ABA_EQUIPE: 90, est.ABA_UNIDADES: 90}      # segundos; as demais abas só mudam quando o robô sincroniza
+TTL_PADRAO = 60
+TTL_CABECALHO = 300                 # cabeçalho (linha 1) guardado para gravar sem reler a aba
+ESPERAS_COTA = (2, 4, 8)            # segundos entre novas tentativas quando o Google responde 429 (cota)
 _ESCRITA = est.ESCRITA              # uma escrita por vez (importar / aceitar / recalcular / estado)
 
 
@@ -57,12 +60,48 @@ class BaseCLIFVazia(Exception):
     pass
 
 
+def _cota_excedida(e):
+    if isinstance(e, gspread.exceptions.APIError):
+        return getattr(e, "code", None) in (429, 503) or "Quota exceeded" in str(e)
+    return False
+
+
+def com_retentativa(fn, *a, **k):
+    """Executa uma chamada ao Google; se bater no limite por minuto (429), espera e tenta de novo."""
+    for espera in ESPERAS_COTA + (None,):
+        try:
+            return fn(*a, **k)
+        except Exception as e:
+            if espera is None or not _cota_excedida(e):
+                raise
+            print(f"[FrotaShow] cota do Google Sheets atingida; nova tentativa em {espera}s")
+            time.sleep(espera)
+
+
+def _linhas_de(valores):
+    """Valores crus da aba -> (cabeçalho, linhas como dicts com '_linha')."""
+    linhas, cab = [], []
+    if valores:
+        cab = [str(c).strip() for c in valores[0]]
+        for i, row in enumerate(valores[1:], start=2):
+            if not any(str(c).strip() for c in row):
+                continue
+            d = {h: (row[j] if j < len(row) else "") for j, h in enumerate(cab) if h}
+            d["_linha"] = i
+            linhas.append(d)
+    return cab, linhas
+
+
 # ------------------------------------------------------------------ acesso ao Google Sheets
 
 class Repo:
+    """Acesso ao Sheets economizando cota: guarda as abas (objetos), os cabeçalhos e os dados por alguns
+    segundos, e lê várias abas numa única chamada (values:batchGet) sempre que possível."""
     def __init__(self):
         self._ss = None
         self._cache = {}
+        self._abas = {}
+        self._cabs = {}
         self._lock = threading.RLock()
 
     def _planilha(self):
@@ -73,24 +112,37 @@ class Repo:
                 creds = ServiceAccountCredentials.from_json_keyfile_dict(json.loads(env), scope)
             else:
                 creds = ServiceAccountCredentials.from_json_keyfile_name(CHAVE_JSON, scope)
-            self._ss = gspread.authorize(creds).open_by_url(PLANILHA_URL)
+            self._ss = com_retentativa(lambda: gspread.authorize(creds).open_by_url(PLANILHA_URL))
         return self._ss
 
+    def _carregar_abas(self):
+        """Uma só leitura de metadados traz todas as abas da planilha."""
+        self._abas = {w.title: w for w in com_retentativa(self._planilha().worksheets)}
+
     def _aba(self, nome, cab_padrao=None):
-        ss = self._planilha()
-        try:
-            return ss.worksheet(nome)
-        except gspread.exceptions.WorksheetNotFound:
+        with self._lock:
+            if nome not in self._abas:
+                self._carregar_abas()
+            if nome in self._abas:
+                return self._abas[nome]
             if cab_padrao is None:
-                raise
-            ws = ss.add_worksheet(title=nome, rows=200, cols=max(len(cab_padrao), 4))
-            ws.update(range_name="A1", values=[cab_padrao])
+                raise gspread.exceptions.WorksheetNotFound(nome)
+            ss = self._planilha()
+            ws = com_retentativa(ss.add_worksheet, title=nome, rows=200, cols=max(len(cab_padrao), 4))
+            com_retentativa(ws.update, range_name="A1", values=[cab_padrao])
             if nome == ABA_USUARIOS:
                 try:
                     ws.format("B:B", {"numberFormat": {"type": "TEXT"}})
                 except Exception:
                     pass
+            self._abas[nome] = ws
+            self._cabs[nome] = (time.time(), list(cab_padrao))
             return ws
+
+    def _esquecer_abas(self):
+        with self._lock:
+            self._abas.clear()
+            self._cabs.clear()
 
     def invalidar(self, nome=None):
         with self._lock:
@@ -99,57 +151,94 @@ class Repo:
             else:
                 self._cache.pop(nome, None)
 
+    def _velha(self, nome, fresh):
+        ts, linhas = self._cache.get(nome, (0, None))
+        return fresh or linhas is None or time.time() - ts > TTL_CACHE.get(nome, TTL_PADRAO)
+
+    def precarregar(self, nomes, fresh=False):
+        """Lê de uma vez (1 chamada ao Google) todas as abas da lista que estiverem vencidas no cache."""
+        with self._lock:
+            faltam = [n for n in dict.fromkeys(nomes) if self._velha(n, fresh)]
+            if len(faltam) < 2:
+                return set()
+            try:
+                for n in faltam:            # garante que todas existem (a 1ª vez cria as que faltarem)
+                    self._aba(n)
+                resp = com_retentativa(self._planilha().values_batch_get,
+                                       ["'" + n.replace("'", "''") + "'" for n in faltam],
+                                       params={"valueRenderOption": "UNFORMATTED_VALUE"})
+            except Exception as e:
+                print(f"[FrotaShow] leitura em lote falhou ({e}); lendo aba por aba")
+                return set()
+            agora = time.time()
+            for n, vr in zip(faltam, resp.get("valueRanges", [])):
+                cab, linhas = _linhas_de(vr.get("values", []))
+                self._cache[n] = (agora, linhas)
+                if cab:
+                    self._cabs[n] = (agora, cab)
+            return set(faltam)
+
     def ler(self, nome, cab_padrao=None, fresh=False):
         """Linhas da aba como dicts (cabeçalhos sem espaços nas pontas) + '_linha' (nº da linha no Sheets).
         Se o Google recusar a leitura (ex.: limite de cota) e houver cópia anterior, devolve a cópia."""
         with self._lock:
             ts, linhas = self._cache.get(nome, (0, None))
-            if fresh or linhas is None or time.time() - ts > TTL_CACHE.get(nome, TTL_PADRAO):
+            if self._velha(nome, fresh):
                 try:
                     ws = self._aba(nome, cab_padrao)
-                    valores = ws.get_all_values(value_render_option="UNFORMATTED_VALUE")
+                    valores = com_retentativa(ws.get_all_values, value_render_option="UNFORMATTED_VALUE")
+                except gspread.exceptions.WorksheetNotFound:
+                    self._esquecer_abas()
+                    raise
                 except Exception:
-                    if linhas is None:
+                    if linhas is None or fresh:
                         raise
-                    return [dict(r) for r in linhas]   # cópia antiga é melhor que erro
-                linhas = []
-                if valores:
-                    cab = [str(c).strip() for c in valores[0]]
-                    for i, row in enumerate(valores[1:], start=2):
-                        if not any(str(c).strip() for c in row):
-                            continue
-                        d = {h: (row[j] if j < len(row) else "") for j, h in enumerate(cab) if h}
-                        d["_linha"] = i
-                        linhas.append(d)
+                    return [dict(r) for r in linhas]   # cópia antiga é melhor que erro (só em leituras de exibição)
+                cab, linhas = _linhas_de(valores)
                 self._cache[nome] = (time.time(), linhas)
+                if cab:
+                    self._cabs[nome] = (time.time(), cab)
             return [dict(r) for r in linhas]
 
     def cabecalho(self, nome):
-        return [str(c).strip() for c in self._aba(nome).row_values(1)]
+        with self._lock:
+            ts, cab = self._cabs.get(nome, (0, None))
+            if cab is None or time.time() - ts > TTL_CABECALHO:
+                cab = [str(c).strip() for c in com_retentativa(self._aba(nome).row_values, 1)]
+                self._cabs[nome] = (time.time(), cab)
+            return list(cab)
 
     def garantir_colunas(self, nome, colunas):
         """Cria a aba (se faltar) e acrescenta à direita as colunas que não existirem. Nunca apaga nem renomeia."""
         ws = self._aba(nome, colunas)
-        cab = [str(c).strip() for c in ws.row_values(1)]
+        self._cabs.pop(nome, None)
+        cab = self.cabecalho(nome)
         faltam = [c for c in colunas if c not in cab]
         if faltam:
             if ws.col_count < len(cab) + len(faltam):
-                ws.add_cols(len(cab) + len(faltam) - ws.col_count)
-            ws.update(range_name=rowcol_to_a1(1, len(cab) + 1), values=[faltam])
+                com_retentativa(ws.add_cols, len(cab) + len(faltam) - ws.col_count)
+            com_retentativa(ws.update, range_name=rowcol_to_a1(1, len(cab) + 1), values=[faltam])
+            self._cabs[nome] = (time.time(), cab + faltam)
             self.invalidar(nome)
+
+    def _coluna(self, nome, cab, col):
+        if col not in cab:                      # alguém mexeu nas colunas: relê o cabeçalho antes de gravar
+            self._cabs.pop(nome, None)
+            cab[:] = self.cabecalho(nome)
+        return cab.index(col) + 1
 
     def append_linhas(self, nome, cab_padrao, linhas):
         """Acrescenta linhas logo abaixo da última linha preenchida da coluna A (endereço explícito)."""
         if not linhas:
             return
         ws = self._aba(nome, cab_padrao)
-        cab = [str(c).strip() for c in ws.row_values(1)] or cab_padrao
-        inicio = max(len(ws.col_values(1)), 1) + 1
+        cab = self.cabecalho(nome) or cab_padrao
+        inicio = max(len(com_retentativa(ws.col_values, 1)), 1) + 1
         valores = [[r.get(h, "") for h in cab] for r in linhas]
         fim = inicio + len(valores) - 1
         if ws.row_count < fim:
-            ws.add_rows(fim - ws.row_count)
-        ws.update(range_name=f"A{inicio}", values=valores)
+            com_retentativa(ws.add_rows, fim - ws.row_count + 50)
+        com_retentativa(ws.update, range_name=f"A{inicio}", values=valores)
         self.invalidar(nome)
 
     def set_celulas(self, nome, atualizacoes):
@@ -157,10 +246,10 @@ class Repo:
         if not atualizacoes:
             return
         ws = self._aba(nome)
-        cab = [str(c).strip() for c in ws.row_values(1)]
-        dados = [{"range": rowcol_to_a1(linha, cab.index(col) + 1), "values": [[valor]]}
+        cab = self.cabecalho(nome)
+        dados = [{"range": rowcol_to_a1(linha, self._coluna(nome, cab, col)), "values": [[valor]]}
                  for linha, col, valor in atualizacoes]
-        ws.batch_update(dados)
+        com_retentativa(ws.batch_update, dados)
         self.invalidar(nome)
 
     def excluir_linhas(self, nome, linhas):
@@ -171,7 +260,7 @@ class Repo:
         ws = self._aba(nome)
         pedidos = [{"deleteDimension": {"range": {"sheetId": ws.id, "dimension": "ROWS",
                                                   "startIndex": l - 1, "endIndex": l}}} for l in linhas]
-        self._planilha().batch_update({"requests": pedidos})
+        com_retentativa(self._planilha().batch_update, {"requests": pedidos})
         self.invalidar(nome)
 
     def excluir_linha(self, nome, linha):
@@ -182,25 +271,27 @@ class Repo:
         if not linhas:
             return
         ws = self._aba(nome)
-        cab = [str(c).strip() for c in ws.row_values(1)]
+        cab = self.cabecalho(nome)
         ultima = max(linhas)
         dados = []
         for col, valores in colunas.items():
             por_linha = dict(zip(linhas, valores))
             coluna = [[por_linha.get(i, "")] for i in range(2, ultima + 1)]
-            j = cab.index(col) + 1
+            j = self._coluna(nome, cab, col)
             dados.append({"range": f"{rowcol_to_a1(2, j)}:{rowcol_to_a1(ultima, j)}", "values": coluna})
-        ws.batch_update(dados)
+        com_retentativa(ws.batch_update, dados)
         self.invalidar(nome)
 
 
 # ------------------------------------------------------------------ serviço
 
 def carregar(repo, fresh=False):
-    pedidos = repo.ler(ABA_PEDIDOS, CAB_PEDIDOS, fresh=fresh)
-    clif = core.indexar_clif(repo.ler(ABA_CLIF, fresh=fresh))
-    resumo = core.indexar_resumo(repo.ler(ABA_RESUMO, fresh=fresh))
-    depara = core.indexar_depara_destino(repo.ler(ABA_DEPARA, CAB_DEPARA, fresh=fresh))
+    lidas = repo.precarregar([ABA_PEDIDOS, ABA_CLIF, ABA_RESUMO, ABA_DEPARA], fresh=fresh)
+    f = lambda n: fresh and n not in lidas          # a aba acabou de vir do Google: não lê de novo
+    pedidos = repo.ler(ABA_PEDIDOS, CAB_PEDIDOS, fresh=f(ABA_PEDIDOS))
+    clif = core.indexar_clif(repo.ler(ABA_CLIF, fresh=f(ABA_CLIF)))
+    resumo = core.indexar_resumo(repo.ler(ABA_RESUMO, fresh=f(ABA_RESUMO)))
+    depara = core.indexar_depara_destino(repo.ler(ABA_DEPARA, CAB_DEPARA, fresh=f(ABA_DEPARA)))
     return pedidos, clif, resumo, depara
 
 
@@ -362,6 +453,10 @@ def get_repo():
 
 
 def _erro(e, codigo=500):
+    if _cota_excedida(e):
+        return jsonify({"status": "error", "cota": True,
+                        "message": "O Google Sheets está no limite de acessos por minuto. Nada foi perdido: "
+                                   "tente de novo em alguns segundos."}), 503
     return jsonify({"status": "error", "message": str(e)}), codigo
 
 
@@ -463,7 +558,7 @@ def rota_login():
         if u is None and not any(str(r.get("USUARIO", "")).strip() for r in get_repo().ler(ABA_USUARIOS, CAB_USUARIOS)):
             return _erro("Ainda não há usuários cadastrados. Abra a aba USUARIOS da planilha e cadastre o primeiro.", 503)
     except Exception as e:
-        return _erro(f"Não consegui consultar a aba USUARIOS da planilha: {e}", 503)
+        return _erro(e if _cota_excedida(e) else f"Não consegui consultar a aba USUARIOS da planilha: {e}", 503)
     digitada = str(corpo.get("senha", "")).strip().encode()
     esperada = (u["senha"] if u else "").encode()
     if u is None or not u["ativo"] or not hmac.compare_digest(digitada, esperada):
@@ -555,6 +650,23 @@ def rota_excluir(pid):
 def rota_estado():
     try:
         return jsonify({"status": "success", **est.estado(get_repo(), fresh=request.args.get("fresh") == "1")})
+    except Exception as e:
+        return _erro(e)
+
+
+@bp.get("/painel")
+def rota_painel():
+    """Tudo o que a tela precisa (pedidos + estado + inconsistências) numa só chamada: menos leituras no Google."""
+    try:
+        repo = get_repo()
+        fresh = request.args.get("fresh") == "1"
+        est.garantir_estrutura(repo)
+        repo.precarregar([ABA_PEDIDOS, ABA_CLIF, ABA_RESUMO, ABA_DEPARA, est.ABA_VIAGENS, est.ABA_PARADAS,
+                          est.ABA_EQUIPE, est.ABA_UNIDADES], fresh=fresh)
+        return jsonify({"status": "success",
+                        "pedidos": visao(repo, request.args.get("de"), request.args.get("ate")),
+                        "estado": est.estado(repo),
+                        "inconsistencias": listar_inconsistencias(repo)})
     except Exception as e:
         return _erro(e)
 

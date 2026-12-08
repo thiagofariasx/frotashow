@@ -4,7 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>FrotaShow – Expedição RV Ímola CE</title>
-<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🚚</text></svg>">
+<link rel="icon" type="image/png" href="/static/favicon.png">
+<link rel="apple-touch-icon" href="/static/simbolo-rv-imola.png">
+<link rel="preload" as="image" href="/static/logo-rv-imola.png">
+<meta name="theme-color" content="#0b4f96">
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700;800&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#f2f6f4;--surf:#fff;--surf2:#f7faf8;--ink:#14263a;--mut:#5d6f80;--line:#dbe5de;--green:#00864a;--blue:#0b4f96;--blue2:#083f79;--yel:#ffc20e;--red:#c8372d;
@@ -164,15 +167,60 @@ dialog .act{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
 #print{display:block;padding:10mm;font-size:12pt}#print table{width:100%;border-collapse:collapse;margin:10px 0}#print th,#print td{border:1px solid #000;padding:5px 7px;text-align:left}#print .sig{margin-top:44px;display:flex;gap:30px}#print .sig div{flex:1;border-top:1px solid #000;padding-top:4px;font-size:10pt}}
 
 /* online: login, sincronização, inconsistências */
-#login{position:fixed;inset:0;z-index:60;background:var(--bg);display:grid;place-items:center;padding:20px}
+#login{position:fixed;inset:0;z-index:60;background:var(--bg);display:grid;grid-template-columns:minmax(0,1.1fr) minmax(360px,1fr);overflow:hidden}
 #login[hidden]{display:none}
-#login form{background:var(--surf);border:1px solid var(--line);border-radius:16px;padding:28px;width:min(380px,94vw);box-shadow:0 20px 60px #0002}
-#login h2{margin:0 0 4px;font:800 22px 'Bricolage Grotesque',sans-serif}
-#login p{margin:0 0 14px;color:var(--mut);font-size:14px}
-#login label{display:block;font-size:13px;font-weight:600;margin:12px 0 4px}
-#login input{width:100%;padding:9px 11px;border-radius:9px;border:1px solid var(--line);background:var(--surf2)}
-#login .btn{width:100%;margin-top:18px}
-#lerr{color:var(--noink);background:var(--nobg);border-radius:8px;padding:6px 10px;font-size:13px;margin-top:12px}#lerr:empty{display:none}
+#login.out{animation:lgOut .45s var(--e-in) forwards;pointer-events:none}
+.lg-side{position:relative;overflow:hidden;background:radial-gradient(120% 90% at 15% 10%,#1673c4 0%,#0b4f96 45%,#062f5c 100%);color:#fff;padding:48px 56px;display:flex;flex-direction:column;justify-content:space-between}
+.lg-side .lg-logo-w{width:180px;height:auto;opacity:0;animation:fadeUp .6s var(--e-out) .1s forwards}
+.lg-side h1{font:800 clamp(28px,3.2vw,44px)/1.08 'Bricolage Grotesque',sans-serif;max-width:14em;margin:0;opacity:0;animation:fadeUp .6s var(--e-out) .25s forwards}
+.lg-side h1 span{color:var(--yel)}
+.lg-feat{list-style:none;margin:22px 0 0;padding:0;display:grid;gap:10px;font-size:15px;color:#d6e6f7}
+.lg-feat li{display:flex;gap:10px;align-items:center;opacity:0;animation:fadeUp .5s var(--e-out) forwards}
+.lg-feat li:nth-child(1){animation-delay:.4s}.lg-feat li:nth-child(2){animation-delay:.48s}.lg-feat li:nth-child(3){animation-delay:.56s}
+.lg-feat li:before{content:"";width:22px;height:22px;flex:none;border-radius:50%;background:#ffffff1f url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 12.5l4 4 8-9' fill='none' stroke='%23ffc20e' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/14px no-repeat}
+.lg-rings{position:absolute;right:-180px;top:50%;width:620px;height:620px;translate:0 -50%;pointer-events:none;opacity:.9}
+.lg-rings circle{fill:none;stroke:#ffffff;stroke-linecap:round;transform-origin:50% 50%;transform-box:view-box}
+.lg-rings .r1{stroke-opacity:.16;stroke-width:26;stroke-dasharray:520 300;animation:spin 38s linear infinite}
+.lg-rings .r2{stroke-opacity:.12;stroke-width:18;stroke-dasharray:240 140;animation:spin 26s linear infinite reverse}
+.lg-rings .r3{stroke:#5fb4ff;stroke-opacity:.35;stroke-width:14;stroke-dasharray:120 90;animation:spin 18s linear infinite}
+.lg-rings .core{fill:#ffffff;fill-opacity:.85;stroke:none;animation:breathe 3.2s var(--e-io) infinite}
+.lg-road{position:relative;height:56px;margin-top:28px}
+.lg-road:before{content:"";position:absolute;left:0;right:0;bottom:8px;border-bottom:3px dashed #ffffff40}
+.lg-truck{position:absolute;bottom:12px;left:0;width:64px;animation:drive 9s var(--e-io) infinite}
+.lg-truck svg{display:block;width:64px;height:auto;animation:bump .5s var(--e-io) infinite alternate;transform-origin:50% 100%}
+.lg-main{display:grid;place-items:center;padding:16px;position:relative;overflow:auto}
+#lform{background:var(--surf);border:1px solid var(--line);border-radius:20px;padding:34px clamp(20px,6vw,32px) 26px;width:100%;max-width:400px;box-shadow:0 1px 2px #14263a14,0 24px 60px -12px #14263a40;animation:cardIn .55s var(--e-spring) .15s both}
+#lform.shake{animation:shake .42s var(--e-io)}
+.lg-escuro{display:none!important}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .lg-claro{display:none!important}:root:not([data-theme="light"]) .lg-escuro{display:block!important}}
+.lg-logo{display:block;width:138px;height:auto;margin:0 auto 18px;opacity:0;animation:logoIn .7s var(--e-spring) .3s forwards}
+#lform h2{margin:0 0 4px;font:800 23px 'Bricolage Grotesque',sans-serif;text-align:center}
+#lform h2 b{color:var(--green)}
+#lform>p{margin:0 0 18px;color:var(--mut);font-size:14px;text-align:center}
+.fld{position:relative;margin-top:14px}
+.fld input{width:100%;height:52px;padding:20px 14px 6px;border-radius:12px;border:1.5px solid var(--line);background:var(--surf2);font-size:15.5px;transition:border-color var(--t) var(--e-out),box-shadow var(--t) var(--e-out),background var(--t)}
+.fld input:hover{border-color:var(--mut)}
+.fld input:focus{outline:none;border-color:var(--blue);background:var(--surf);box-shadow:0 0 0 4px color-mix(in srgb,var(--gh) 22%,transparent)}
+.fld label{position:absolute;left:15px;top:16px;font-size:15px;color:var(--mut);pointer-events:none;transform-origin:0 0;transition:transform var(--t) var(--e-out),color var(--t)}
+.fld input:focus+label,.fld input:not(:placeholder-shown)+label{transform:translateY(-10px) scale(.78);color:var(--gh);font-weight:600}
+.fld .eye{position:absolute;right:4px;top:4px;width:44px;height:44px;border:0;background:transparent;border-radius:10px;cursor:pointer;color:var(--mut);display:grid;place-items:center}
+.fld .eye:hover{background:var(--line);color:var(--ink)}
+.fld.pw input{padding-right:50px}
+#lcaps{font-size:12.5px;color:var(--warnink);background:var(--warn);border-radius:8px;padding:5px 10px;margin-top:8px;animation:pop .25s var(--e-spring)}
+#lcaps[hidden]{display:none}
+#lerr{color:var(--noink);background:var(--nobg);border-radius:10px;padding:8px 12px;font-size:13.5px;margin-top:12px;animation:pop .3s var(--e-spring)}#lerr:empty{display:none}
+.lg-btn{position:relative;width:100%;height:50px;margin-top:20px;font-size:16px;border-radius:12px;display:grid;place-items:center;overflow:hidden}
+.lg-btn>*{grid-area:1/1}
+.lg-btn .spin,.lg-btn .ok{opacity:0;transform:scale(.4);transition:opacity var(--t),transform var(--t) var(--e-spring)}
+.lg-btn .lbl{transition:opacity var(--t),transform var(--t) var(--e-out)}
+.lg-btn.busy .lbl,.lg-btn.done .lbl{opacity:0;transform:translateY(-8px)}
+.lg-btn.busy .spin{opacity:1;transform:none}
+.lg-btn.done{background:var(--green)}
+.lg-btn.done .ok{opacity:1;transform:none}
+.lg-btn .spin{width:22px;height:22px;border-radius:50%;border:3px solid #ffffff55;border-top-color:#fff;animation:spin .7s linear infinite}
+.lg-btn .ok{width:26px;height:26px}
+.lg-foot{display:block;text-align:center;margin-top:18px;color:var(--mut);font-size:12px}
+@media(max-width:860px){#login{grid-template-columns:minmax(0,1fr)}.lg-side{display:none}.lg-main{background:radial-gradient(120% 60% at 50% 0%,color-mix(in srgb,var(--gh) 16%,var(--bg)),var(--bg))}}
 #who{color:#d6e4f5;font-size:13px;display:flex;gap:4px;align-items:center}
 #who .lnk{color:#fff}
 .syncinfo{margin:0 0 12px;padding:8px 14px;border-radius:10px;background:var(--surf2);border:1px solid var(--line);font-size:13px;display:flex;flex-direction:column;gap:6px}
@@ -184,20 +232,92 @@ dialog .act{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
 .syncinfo i:after{content:"";position:absolute;left:0;top:0;bottom:0;width:var(--p);background:var(--green);transition:width .4s}
 .lnkpill{border:0;cursor:pointer;font:inherit;font-size:12px;font-weight:600;border-radius:99px;padding:2px 9px;background:var(--nobg);color:var(--noink)}
 button.btn:disabled{opacity:.55;cursor:wait}
+
+/* ===== movimento e UX (20 princípios) ===== */
+:root{--e-out:cubic-bezier(.2,.8,.2,1);--e-in:cubic-bezier(.6,0,.8,.2);--e-io:cubic-bezier(.65,0,.35,1);--e-spring:cubic-bezier(.34,1.56,.64,1);--t-fast:110ms;--t:180ms;--t-slow:300ms}
+@keyframes fadeUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes cardIn{from{opacity:0;transform:translateY(24px) scale(.96)}to{opacity:1;transform:none}}
+@keyframes logoIn{0%{opacity:0;transform:scale(.6) rotate(-35deg)}60%{opacity:1;transform:scale(1.06) rotate(4deg)}100%{opacity:1;transform:none}}
+@keyframes lgOut{to{opacity:0;transform:scale(1.03);filter:blur(4px)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes breathe{50%{transform:scale(.86)}}
+@keyframes drive{0%{left:-80px}45%,55%{left:calc(50% - 32px)}100%{left:calc(100% + 80px)}}
+@keyframes bump{from{transform:translateY(0) scaleY(1)}to{transform:translateY(-2px) scaleY(.96)}}
+@keyframes shake{0%,100%{transform:none}20%{transform:translateX(-10px)}40%{transform:translateX(9px)}60%{transform:translateX(-6px)}80%{transform:translateX(3px)}}
+@keyframes pop{0%{transform:scale(.85);opacity:0}100%{transform:none;opacity:1}}
+@keyframes bumpN{0%{transform:none}35%{transform:scale(1.22,.86)}65%{transform:scale(.94,1.06)}100%{transform:none}}
+@keyframes viewIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes dlgIn{from{opacity:0;transform:translateY(16px) scale(.95)}to{opacity:1;transform:none}}
+@keyframes fadeIn{from{opacity:0}}
+@keyframes busy{0%{left:-35%;right:100%}60%{left:100%;right:-90%}100%{left:100%;right:-90%}}
+@keyframes appIn{from{opacity:0;transform:translateY(-12px)}to{opacity:1;transform:none}}
+
+/* 6 slow in/slow out + 9 timing ágil em tudo que é clicável */
+.btn,.ico,.chip,.lnk,.lnkpill,nav button,.day,.card,.truck,.kpi,select,.fin,.daypick input{transition:transform var(--t) var(--e-out),box-shadow var(--t) var(--e-out),background-color var(--t),border-color var(--t),color var(--t),filter var(--t)}
+/* 2 antecipação (sobe ao passar o mouse) + 1 squash ao clicar */
+.btn:hover:not(:disabled){transform:translateY(-1px);box-shadow:0 4px 12px -4px #14263a55}
+.btn:active:not(:disabled),.ico:active,.chip:active,nav button:active,.day:active{transform:scale(.95);transition-duration:var(--t-fast)}
+/* 13 Fitts + 14 áreas de toque maiores */
+.ico{width:40px;height:40px;border-radius:10px}
+nav button{min-height:40px}
+.btn{min-height:38px}.btn.sm{min-height:32px}
+.lnk{padding:6px 6px;margin:-4px -2px}
+.chip{padding:5px 12px}
+/* 11 profundidade (3D) nos cartões e dias */
+.day:hover{transform:translateY(-2px);box-shadow:0 6px 14px -8px #14263a66}
+.card:hover{transform:translateY(-1px);box-shadow:0 6px 16px -10px #14263a77}
+.card:active{cursor:grabbing}
+/* 8 ação secundária: o cartão arrastado inclina */
+.card.drag{opacity:.55;transform:rotate(-2deg) scale(.98)}
+.truck.over{transform:scale(1.015);box-shadow:0 0 0 3px color-mix(in srgb,var(--green) 35%,transparent),var(--sh)}
+/* 4 pose a pose: troca de aba */
+.view.on{animation:viewIn .32s var(--e-out)}
+/* 3 encenação: diálogo em destaque com fundo desfocado */
+dialog[open]{animation:dlgIn .28s var(--e-spring)}
+dialog[open]::backdrop{animation:fadeIn .2s var(--e-out);backdrop-filter:blur(3px)}
+/* 10 feedback exagerado nos números que mudaram */
+.kpi.bump b,.cnt.bump{animation:bumpN .45s var(--e-spring)}
+.kpi:hover{transform:translateY(-1px)}
+/* 5 follow-through: toast com leve passagem do ponto */
+#toast{transform:translate(-50%,16px) scale(.96);transition:opacity var(--t) var(--e-out),transform .38s var(--e-spring);display:flex;gap:8px;align-items:center}
+#toast.on{transform:translate(-50%,0) scale(1)}
+/* 7 arcos + 12 apelo: logo no cabeçalho */
+.logo .lg-sym{width:38px;height:38px;transition:transform .6s var(--e-spring)}
+.logo:hover .lg-sym{transform:rotate(-120deg)}
+.logo.loading .lg-sym{animation:spin 1.1s var(--e-io) infinite}
+.logo span{line-height:1.05}
+header{animation:appIn .45s var(--e-out)}
+/* 17 Doherty: resposta visível em < 400 ms (barra de atividade + status de salvamento) */
+#busy{position:fixed;top:0;left:0;right:0;height:3px;z-index:70;pointer-events:none;opacity:0;transition:opacity .2s}
+#busy.on{opacity:1}
+#busy:after{content:"";position:absolute;top:0;bottom:0;background:var(--yel);border-radius:3px;animation:busy 1.3s var(--e-io) infinite}
+#savest{position:fixed;right:18px;bottom:18px;z-index:8;box-shadow:0 6px 20px -6px #0006;font-size:12.5px;font-weight:600;border-radius:99px;padding:6px 12px;background:var(--ink);color:var(--bg);display:inline-flex;gap:6px;align-items:center;white-space:nowrap;transition:background var(--t),color var(--t)}
+#savest:empty{display:none}
+#savest.ing:before{content:"";width:10px;height:10px;border-radius:50%;border:2px solid currentColor;border-top-color:transparent;animation:spin .7s linear infinite}
+#savest.ok{background:#00864a;color:#fff;animation:pop .3s var(--e-spring)}
+#savest.err{background:#c8372d;color:#fff}
+/* 20 frequência de uso: atalhos de teclado visíveis */
+kbd{font:600 10.5px Figtree,sans-serif;border:1px solid #ffffff55;border-radius:4px;padding:0 4px;opacity:.7}
+nav button.on kbd{border-color:#0b4f9655}
+@media(max-width:1280px){kbd{display:none}}
+/* acessibilidade: respeita quem pede menos movimento */
+@media (prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+ .lg-side .lg-logo-w,.lg-side h1,.lg-feat li,#lform,.lg-logo{opacity:1!important}}
 </style>
 </head>
 <body>
+<div id="busy" aria-hidden="true"></div>
 <header><div class="hd">
-  <div class="logo"><svg width="36" height="36" viewBox="0 0 34 34" aria-hidden="true"><rect x="1" y="7" width="20" height="16" rx="2" fill="#ffc20e"/><path d="M22 12h6l5 6v5H22z" fill="#00964b"/><circle cx="9" cy="25" r="4" fill="#fff" stroke="#14263a" stroke-width="2"/><circle cx="27" cy="25" r="4" fill="#fff" stroke="#14263a" stroke-width="2"/></svg><span>Frota<b>Show</b><small>Expedição · CD RV Ímola CE</small></span></div>
+  <div class="logo" id="brand"><img class="lg-sym" src="/static/simbolo-rv-imola-branco.png" alt="RV Ímola" width="38" height="38"><span>Frota<b>Show</b><small>Expedição · CD RV Ímola CE</small></span></div>
   <nav aria-label="Seções">
-    <button data-act="nav" data-v="cal">Calendário</button>
-    <button data-act="nav" data-v="yard">Pátio de carga <span class="cnt" id="cYard"></span></button>
-    <button data-act="nav" data-v="disp">Despachados <span class="cnt" id="cDisp"></span></button>
-    <button data-act="nav" data-v="tower">Torre de controle <span class="cnt" id="cTower"></span></button>
-    <button data-act="nav" data-v="inc">Inconsistências <span class="cnt" id="cInc"></span></button>
-    <button data-act="nav" data-v="cad">Cadastros</button>
+    <button data-act="nav" data-v="cal" aria-keyshortcuts="1">Calendário <kbd aria-hidden="true" title="Atalho: tecla 1">1</kbd></button>
+    <button data-act="nav" data-v="yard" aria-keyshortcuts="2">Pátio de carga <span class="cnt" id="cYard"></span> <kbd aria-hidden="true" title="Atalho: tecla 2">2</kbd></button>
+    <button data-act="nav" data-v="disp" aria-keyshortcuts="3">Despachados <span class="cnt" id="cDisp"></span> <kbd aria-hidden="true" title="Atalho: tecla 3">3</kbd></button>
+    <button data-act="nav" data-v="tower" aria-keyshortcuts="4">Torre de controle <span class="cnt" id="cTower"></span> <kbd aria-hidden="true" title="Atalho: tecla 4">4</kbd></button>
+    <button data-act="nav" data-v="inc" aria-keyshortcuts="5">Inconsistências <span class="cnt" id="cInc"></span> <kbd aria-hidden="true" title="Atalho: tecla 5">5</kbd></button>
+    <button data-act="nav" data-v="cad" aria-keyshortcuts="6">Cadastros <kbd aria-hidden="true" title="Atalho: tecla 6">6</kbd></button>
   </nav>
-  <span id="who"></span>
+  <span id="savest" role="status" aria-live="polite"></span><span id="who"></span>
 </div></header>
 <div class="daybar"><div>
   <div class="daypick"><button class="ico" data-act="dstep" data-n="-1" aria-label="Dia anterior">‹</button><input type="date" id="dsel" aria-label="Dia de trabalho"><button class="ico" data-act="dstep" data-n="1" aria-label="Próximo dia">›</button><button class="btn alt sm" data-act="today">Hoje</button></div>
@@ -237,10 +357,31 @@ button.btn:disabled{opacity:.55;cursor:wait}
 </main>
 <section id="print"></section>
 <dialog id="dlg"></dialog>
-<div id="login"><form id="lform"><h2>FrotaShow</h2><p>Entre com o seu usuário e senha.</p>
-<label for="luser">Usuário</label><input id="luser" autocomplete="username" required>
-<label for="lpass">Senha</label><input id="lpass" type="password" autocomplete="current-password" required>
-<div id="lerr" role="alert"></div><button class="btn" type="submit">Entrar</button></form></div>
+<div id="login">
+<section class="lg-side" aria-hidden="true">
+ <svg class="lg-rings" viewBox="0 0 620 620"><circle class="r1" cx="310" cy="310" r="270"/><circle class="r2" cx="310" cy="310" r="200"/><circle class="r3" cx="310" cy="310" r="135"/><circle class="core" cx="310" cy="310" r="30"/></svg>
+ <img class="lg-logo-w" src="/static/logo-rv-imola-branco.png" alt="">
+ <div>
+  <h1>Expedição sob controle, <span>do pedido à entrega.</span></h1>
+  <ul class="lg-feat"><li>Calendário e pátio de carga</li><li>Torre de controle das viagens</li><li>Conferência automática com o CLIF</li></ul>
+  <div class="lg-road"><div class="lg-truck"><svg viewBox="0 0 64 34"><rect x="1" y="5" width="38" height="20" rx="3" fill="#ffc20e"/><path d="M40 10h12l9 9v6H40z" fill="#fff"/><path d="M44 13h7l5 6H44z" fill="#0b4f96"/><circle cx="12" cy="27" r="5.5" fill="#14263a" stroke="#fff" stroke-width="2"/><circle cx="50" cy="27" r="5.5" fill="#14263a" stroke="#fff" stroke-width="2"/></svg></div></div>
+ </div>
+</section>
+<div class="lg-main">
+<form id="lform" novalidate>
+ <img class="lg-logo lg-claro" src="/static/logo-rv-imola.png" alt="RV Ímola" width="138"><img class="lg-logo lg-escuro" src="/static/logo-rv-imola-branco.png" alt="" width="138">
+ <h2>Entrar no Frota<b>Show</b></h2>
+ <p>Use o usuário e a senha cadastrados pela equipe.</p>
+ <div class="fld"><input id="luser" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder=" " required><label for="luser">Usuário</label></div>
+ <div class="fld pw"><input id="lpass" type="password" autocomplete="current-password" placeholder=" " required><label for="lpass">Senha</label>
+  <button type="button" class="eye" id="leye" aria-label="Mostrar senha" aria-pressed="false"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path class="slash" d="M4 4l16 16" style="display:none"/></svg></button></div>
+ <div id="lcaps" hidden>Caps Lock está ativado</div>
+ <div id="lerr" role="alert"></div>
+ <button class="btn lg-btn" id="lbtn" type="submit"><span class="lbl">Entrar</span><span class="spin" aria-hidden="true"></span><svg class="ok" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+ <small class="lg-foot">CD RV Ímola · Ceará</small>
+</form>
+</div>
+</div>
 <div id="toast" role="status"></div>
 <input type="file" id="fimp" accept=".json,application/json" hidden>
 <script>
@@ -314,7 +455,7 @@ function status(t){
  if(!(r.d.__out&&r.d.__out.out))return['Aguardando saída','','wait'];
  return['Em rota','no','rota'];
 }
-function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('on'),2600);}
+function toast(m){const t=$('#toast');t.classList.remove('on');void t.offsetWidth;t.textContent=m;t.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('on'),2800);}
 function opts(list,cur,empty){const l=list.slice();if(cur&&!l.includes(cur))l.push(cur);
  return (empty!=null?`<option value="">${empty}</option>`:'')+l.map(c=>`<option${c===cur?' selected':''}>${esc(c)}</option>`).join('');}
 function setSel(d){if(!d)return;sel=d;const x=dt(d);vm={y:x.getFullYear(),m:x.getMonth()};render();}
@@ -573,27 +714,44 @@ const macroOf=m=>MACROS[m]?m:'OUTROS';
 const incMark=o=>{const l=INCBY[o.id];return l&&l.length?` <button class="lnkpill" data-act="goInc" data-id="${esc(o.id)}" title="${esc(l.map(i=>INC_LABEL[i.tipo]||i.tipo).join(' · '))}">⚠ ${l.length}</button>`:'';};
 const critNote=o=>o.crit&&o.motivo?`<br><small class="hist">${esc(o.motivo)}</small>`:'';
 
+let BUSY=0,busyT=null;
+function busy(d){BUSY=Math.max(0,BUSY+d);clearTimeout(busyT);
+ if(BUSY){busyT=setTimeout(()=>{$('#busy').classList.add('on');$('#brand').classList.add('loading');},250);}   // só aparece se demorar
+ else{$('#busy').classList.remove('on');$('#brand').classList.remove('loading');}}
 async function api(path,opt){opt=opt||{};
  const hd={'Content-Type':'application/json'};if(TOKEN)hd.Authorization='Bearer '+TOKEN;
- let r;try{r=await fetch(path,{method:opt.method||'GET',headers:hd,body:opt.body?JSON.stringify(opt.body):undefined});}
- catch(e){throw new Error('Sem conexão com o servidor.');}
+ let r;busy(1);
+ try{r=await fetch(path,{method:opt.method||'GET',headers:hd,body:opt.body?JSON.stringify(opt.body):undefined});}
+ catch(e){busy(-1);throw new Error('Sem conexão com o servidor.');}
  let j={};try{j=await r.json();}catch(e){}
+ busy(-1);
  if(r.status===401){logout(true);throw new Error('Sessão expirada. Entre novamente.');}
- if(!r.ok||j.status==='error')throw new Error(j.message||('Erro '+r.status+' no servidor'));
+ if(!r.ok||j.status==='error'){const er=new Error(j.message||('Erro '+r.status+' no servidor'));er.cota=!!j.cota||r.status===429;throw er;}
  return j;}
+let saveT=null;
+function setSave(t,cls){const el=$('#savest');clearTimeout(saveT);el.className=cls||'';el.textContent=t;
+ if(cls==='ok')saveT=setTimeout(()=>{el.textContent='';el.className='';},2200);}
 
 function setSyncInfo(txt,pct,cls){const el=$('#syncinfo');el.hidden=!txt;el.className='syncinfo '+(cls||'');
  el.innerHTML=txt?`<span>${esc(txt)}</span>${pct>=0?`<i style="--p:${pct}%"></i>`:''}`:'';}
 
 /* ---- login ---- */
-function showLogin(m){$('#login').hidden=false;$('#lerr').textContent=m||'';$('#luser').value=$('#luser').value||localStorage.getItem('fs.lastuser')||'';setTimeout(()=>($('#luser').value?$('#lpass'):$('#luser')).focus(),50);}
-function logout(expired){TOKEN='';BASE=null;clearTimeout(pushTimer);pushTimer=null;sessionStorage.removeItem('fs.token');sessionStorage.removeItem('fs.user');clearInterval(poll);showLogin(expired?'Sua sessão expirou. Entre novamente.':'');}
+function showLogin(m){const L=$('#login');L.classList.remove('out');L.hidden=false;$('#lbtn').className='btn lg-btn';$('#lerr').textContent=m||'';$('#luser').value=$('#luser').value||localStorage.getItem('fs.lastuser')||'';setTimeout(()=>($('#luser').value?$('#lpass'):$('#luser')).focus(),350);}
+function logout(expired){TOKEN='';BASE=null;clearTimeout(pushTimer);pushTimer=null;sessionStorage.removeItem('fs.token');sessionStorage.removeItem('fs.user');clearInterval(poll);setSave('');showLogin(expired?'Sua sessão expirou. Entre novamente.':'');}
+function loginFail(t){const f=$('#lform');$('#lerr').textContent=t;f.classList.remove('shake');void f.offsetWidth;f.classList.add('shake');$('#lbtn').className='btn lg-btn';$('#lpass').select();}
+$('#leye').onclick=()=>{const i=$('#lpass'),on=i.type==='password';i.type=on?'text':'password';$('#leye').setAttribute('aria-pressed',on);$('#leye').setAttribute('aria-label',on?'Esconder senha':'Mostrar senha');$('#leye .slash').style.display=on?'':'none';i.focus();};
+['keydown','keyup'].forEach(ev=>$('#lpass').addEventListener(ev,e=>{if(e.getModifierState)$('#lcaps').hidden=!e.getModifierState('CapsLock');}));
+$('#lpass').addEventListener('blur',()=>{$('#lcaps').hidden=true;});
 $('#lform').onsubmit=async e=>{e.preventDefault();$('#lerr').textContent='';
- try{const r=await fetch(API+'/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({usuario:$('#luser').value.trim(),senha:$('#lpass').value})});
+ const u=$('#luser').value.trim().replace(/\s+/g,' '),p=$('#lpass').value,btn=$('#lbtn');
+ if(!u)return loginFail('Informe o seu usuário.');if(!p)return loginFail('Informe a sua senha.');
+ if(btn.classList.contains('busy'))return;btn.classList.add('busy');
+ try{const r=await fetch(API+'/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({usuario:u,senha:p})});
   const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.message||'Não foi possível entrar.');
   TOKEN=j.token;WHO=j.usuario;sessionStorage.setItem('fs.token',TOKEN);sessionStorage.setItem('fs.user',WHO);localStorage.setItem('fs.lastuser',WHO);
-  $('#lpass').value='';boot();
- }catch(err){$('#lerr').textContent=err.message;}};
+  btn.classList.remove('busy');btn.classList.add('done');await sleep(420);
+  const L=$('#login');L.classList.add('out');$('#lpass').value='';await sleep(380);boot();
+ }catch(err){loginFail(err.message==='Failed to fetch'?'Sem conexão com o servidor.':err.message);}};
 
 /* ---- dados do BD (Google Sheets), compartilhados por toda a equipe ----
    A tela edita uma cópia local (S). Ao salvar, calcula só o que MUDOU em relação ao que veio do servidor (BASE)
@@ -624,15 +782,20 @@ function fsDiff(){
  return ch;}
 const fsBusy=()=>pushing||!!(pushTimer&&BASE&&fsDiff().length);   // enviando, ou há alteração local ainda não enviada
 function fsSchedule(){if(!BASE)return;clearTimeout(pushTimer);pushTimer=setTimeout(fsPush,500);}
+let pushTries=0;
 async function fsPush(){
  pushTimer=null;if(!BASE)return;if(pushing){fsSchedule();return;}
  const ch=fsDiff();if(!ch.length)return;
- pushing=true;let r=null,err=null;
+ pushing=true;setSave('Salvando…','ing');let r=null,err=null;
  try{r=await api(API+'/estado/aplicar',{method:'POST',body:{mudancas:ch}});}catch(e){err=e;}
  pushing=false;
- await refreshAll();                                       // a verdade volta do Google Sheets
- if(err)msg('Não consegui salvar a alteração ('+err.message+'). A tela foi atualizada com os dados do servidor.');
- else if(r.conflitos&&r.conflitos.length){const m=[...new Set(r.conflitos.map(c=>c.motivo))].slice(0,5);
+ if(err&&(err.cota||/conex/i.test(err.message))&&pushTries<4){   // Google no limite ou rede oscilando: guarda a alteração e tenta de novo
+  pushTries++;setSave('Aguardando o Google… nova tentativa','ing');clearTimeout(pushTimer);pushTimer=setTimeout(fsPush,4000*pushTries);return;}
+ pushTries=0;
+ await refreshAll(true);                                   // a verdade volta do Google Sheets
+ if(err){setSave('Não salvo','err');msg('Não consegui salvar a alteração ('+err.message+'). A tela foi atualizada com os dados do servidor.');}
+ else if(!(r.conflitos&&r.conflitos.length))setSave('Salvo ✓','ok');
+ else{setSave('');const m=[...new Set(r.conflitos.map(c=>c.motivo))].slice(0,5);
   msg('Outra pessoa alterou os mesmos dados ao mesmo tempo, então parte da sua alteração não foi aplicada: '+m.join(' · ')+' A tela mostra a versão mais recente.');}}
 const _save=save;save=function(){_save();if(!applying)fsSchedule();};
 
@@ -654,12 +817,13 @@ function applyServer(jp,je,ji){
  $('#cInc').textContent=INCS.length||'';
  _save();render();applying=false;
  if(semear)fsSchedule();}                                  // 1ª conexão: sobe os cadastros que já estavam na tela
+let pollPause=0;
 async function refreshAll(){
  if(fsBusy())return;
- try{const [jp,je,ji]=await Promise.all([api(API+'/pedidos'),api(API+'/estado'),api(API+'/inconsistencias')]);
+ try{const j=await api(API+'/painel');                       // 1 chamada (antes eram 3) = menos leituras no Google
   if(fsBusy())return;                                        // a pessoa mexeu enquanto buscávamos: não sobrescreve
-  applyServer(jp,je,ji);if(connErr){connErr=false;if(!syncing)setSyncInfo('');}}
- catch(e){if(TOKEN){connErr=true;setSyncInfo(e.message,-1,'no');}}}
+  applyServer({pedidos:j.pedidos},j.estado,j.inconsistencias);if(connErr){connErr=false;if(!syncing)setSyncInfo('');}}
+ catch(e){if(TOKEN){if(e.cota)pollPause=3;connErr=true;setSyncInfo(e.message,-1,'no');}}}
 async function refreshNow(){for(let i=0;i<80&&fsBusy();i++)await sleep(150);await refreshAll();}   // ações do usuário: espera o envio pendente e recarrega
 async function loadSaude(){
  try{const j=await api(API+'/saude'),t=j.sync&&j.sync.ULTIMA_SYNC_PEDIDOS;if(t&&!syncing&&!connErr)setSyncInfo('Última sincronização com o CLIF: '+t,-1,'idle');}catch(e){}}
@@ -753,10 +917,22 @@ async function watchSync(){
 /* ---- início ---- */
 function setWho(){$('#who').innerHTML=`${esc(WHO)} · <button class="lnk" data-act="logout">sair</button>`;}
 async function boot(){
- setWho();$('#login').hidden=true;await refreshAll();loadSaude();
+ setWho();$('#login').hidden=true;$('#login').classList.remove('out');await refreshAll();loadSaude();
  try{const j=await (await fetch('/api/status/atualizacao')).json();if((j.status==='PENDENTE'||j.status==='EM_ANDAMENTO')&&j.tipo==='pedidos')watchSync();}catch(e){}
- clearInterval(poll);poll=setInterval(()=>{if(document.hidden||syncing||$('#dlg').open||!TOKEN)return;refreshAll();},15000);}
-const _render=render;render=function(){_render();renderInc();};
+ clearInterval(poll);poll=setInterval(()=>{if(document.hidden||syncing||$('#dlg').open||!TOKEN)return;if(pollPause>0){pollPause--;return;}refreshAll();},20000);}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&TOKEN&&BASE)refreshAll();});   // voltou para a aba: atualiza na hora
+const _render=render;render=function(){const prev=[...$$('.kpi b')].map(b=>b.textContent),cnt=[...$$('.cnt')].map(c=>c.textContent);
+ _render();renderInc();
+ $$('.kpi').forEach((k,i)=>{if(prev[i]!==undefined&&prev[i]!==k.querySelector('b').textContent){k.classList.add('bump');setTimeout(()=>k.classList.remove('bump'),500);}});
+ $$('.cnt').forEach((c,i)=>{if(cnt[i]!==undefined&&cnt[i]!==c.textContent&&c.textContent){c.classList.remove('bump');void c.offsetWidth;c.classList.add('bump');}});};
+/* atalhos (frequência de uso): 1–6 trocam de aba, ←/→ mudam o dia, H volta para hoje */
+document.addEventListener('keydown',e=>{
+ if(e.ctrlKey||e.metaKey||e.altKey||!$('#login').hidden||$('#dlg').open)return;
+ const tg=e.target;if(tg&&(/^(INPUT|TEXTAREA|SELECT)$/.test(tg.tagName)||tg.isContentEditable))return;
+ const V=['cal','yard','disp','tower','inc','cad'],n=+e.key;
+ if(n>=1&&n<=6){view=V[n-1];render();window.scrollTo(0,0);e.preventDefault();}
+ else if(e.key==='ArrowLeft'||e.key==='ArrowRight'){const d=dt(sel);d.setDate(d.getDate()+(e.key==='ArrowLeft'?-1:1));setSel(iso(d));e.preventDefault();}
+ else if(e.key==='h'||e.key==='H'){setSel(TODAY);}});
 render();
 if(TOKEN)boot();else showLogin();
 </script>

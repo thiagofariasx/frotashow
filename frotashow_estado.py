@@ -103,10 +103,15 @@ def garantir_estrutura(repo):
 
 def estado(repo, fresh=False):
     garantir_estrutura(repo)
-    viag = repo.ler(ABA_VIAGENS, CAB_VIAGENS, fresh=fresh)
-    par = repo.ler(ABA_PARADAS, CAB_PARADAS, fresh=fresh)
-    eq = repo.ler(ABA_EQUIPE, CAB_EQUIPE, fresh=fresh)
-    un = repo.ler(ABA_UNIDADES, CAB_UNIDADES, fresh=fresh)
+    if hasattr(repo, "precarregar"):        # 1 leitura no Google para as 4 abas
+        lidas = repo.precarregar([ABA_VIAGENS, ABA_PARADAS, ABA_EQUIPE, ABA_UNIDADES], fresh=fresh)
+    else:
+        lidas = set()
+    f = lambda n: fresh and n not in lidas              # a aba acabou de vir do Google: não lê de novo
+    viag = repo.ler(ABA_VIAGENS, CAB_VIAGENS, fresh=f(ABA_VIAGENS))
+    par = repo.ler(ABA_PARADAS, CAB_PARADAS, fresh=f(ABA_PARADAS))
+    eq = repo.ler(ABA_EQUIPE, CAB_EQUIPE, fresh=f(ABA_EQUIPE))
+    un = repo.ler(ABA_UNIDADES, CAB_UNIDADES, fresh=f(ABA_UNIDADES))
     paradas = {}
     for r in par:
         vid = _s(r.get("ID_VIAGEM"))
@@ -179,11 +184,15 @@ def aplicar(repo, mudancas, usuario="web"):
     agora = datetime.now().strftime("%d/%m/%Y %H:%M:%S")
     conflitos, remap, trilha, aplicadas = [], {}, [], 0
     with ESCRITA:
-        VG = _Aba(repo, ABA_VIAGENS, CAB_VIAGENS)
-        PR = _Aba(repo, ABA_PARADAS, CAB_PARADAS)
-        EQ = _Aba(repo, ABA_EQUIPE, CAB_EQUIPE)
-        UN = _Aba(repo, ABA_UNIDADES, CAB_UNIDADES)
-        PD = _Aba(repo, ABA_PEDIDOS, CAB_PEDIDOS + COLUNAS_EXTRAS_PEDIDOS)
+        lidas = set()
+        if hasattr(repo, "precarregar"):    # 1 leitura no Google para as 5 abas (antes eram 10+)
+            lidas = repo.precarregar([ABA_VIAGENS, ABA_PARADAS, ABA_EQUIPE, ABA_UNIDADES, ABA_PEDIDOS], fresh=True)
+        f = lambda n: n not in lidas        # o que não veio no lote é lido agora, direto do Google
+        VG = _Aba(repo, ABA_VIAGENS, CAB_VIAGENS, fresh=f(ABA_VIAGENS))
+        PR = _Aba(repo, ABA_PARADAS, CAB_PARADAS, fresh=f(ABA_PARADAS))
+        EQ = _Aba(repo, ABA_EQUIPE, CAB_EQUIPE, fresh=f(ABA_EQUIPE))
+        UN = _Aba(repo, ABA_UNIDADES, CAB_UNIDADES, fresh=f(ABA_UNIDADES))
+        PD = _Aba(repo, ABA_PEDIDOS, CAB_PEDIDOS + COLUNAS_EXTRAS_PEDIDOS, fresh=f(ABA_PEDIDOS))
         viagem = lambda vid: next((r for r in VG.rows if _s(r.get("ID_VIAGEM")) == vid), None)
         pedido = lambda pid: next((r for r in PD.rows if _s(core.norm_pedido(r.get("ID_PEDIDO"))) == _s(pid)), None)
         rid = lambda x: remap.get(x, x)
@@ -229,6 +238,8 @@ def aplicar(repo, mudancas, usuario="web"):
                     if campo not in CAMPO_VIAGEM:
                         continue
                     atual = campo_viagem(row, campo)
+                    if nv(atual) == nv(mud.get("para")):
+                        continue      # já está com o valor pedido (ex.: reenvio após erro de rede): nada a fazer
                     if nv(atual) != nv(mud.get("de")):
                         conflito(op, f"A viagem {vid} foi alterada por outra pessoa ({campo}).", campo=campo)
                         continue
@@ -245,6 +256,8 @@ def aplicar(repo, mudancas, usuario="web"):
                     continue
                 parada, campo = _s(op.get("parada")), "ENTRADA" if op.get("campo") == "in" else "SAIDA"
                 row = next((r for r in PR.rows if _s(r.get("ID_VIAGEM")) == vid and _s(r.get("PARADA")) == parada), None)
+                if nv(row.get(campo) if row else "") == nv(op.get("para")):
+                    continue          # já registrado com esse mesmo valor
                 if nv(row.get(campo) if row else "") != nv(op.get("de")):
                     conflito(op, f"A parada {parada} já foi registrada por outra pessoa.")
                     continue
@@ -263,6 +276,8 @@ def aplicar(repo, mudancas, usuario="web"):
                     if campo not in CAMPO_PEDIDO:
                         continue
                     atual = campo_pedido(row, campo)
+                    if nv(atual) == nv(mud.get("para")):
+                        continue      # já está com o valor pedido (reenvio ou duas pessoas fizeram o mesmo)
                     if nv(atual) != nv(mud.get("de")):
                         conflito(op, f"O pedido #{op.get('id')} foi alterado por outra pessoa ({campo}).", campo=campo)
                         continue
@@ -318,5 +333,8 @@ def aplicar(repo, mudancas, usuario="web"):
 
         for aba in (VG, PR, PD, EQ, UN):
             aba.gravar(repo)
-        repo.append_linhas(ABA_AUDIT, CAB_AUDIT, trilha)
+        try:                  # a auditoria não pode derrubar uma alteração que já foi gravada
+            repo.append_linhas(ABA_AUDIT, CAB_AUDIT, trilha)
+        except Exception as e:
+            print(f"[FrotaShow] auditoria não gravada ({e}): {trilha}")
     return {"aplicadas": aplicadas, "conflitos": conflitos, "remap": remap}
