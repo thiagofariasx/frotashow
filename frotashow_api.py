@@ -45,7 +45,8 @@ ABA_CLIF, ABA_RESUMO = "RELA_CLIF_GERAL", "RESUMO_SEPARACAO"
 ABA_DEPARA, ABA_AUDIT, ABA_SYNC = "DEPARA_DESTINO", "AUDITORIA", "SYNC_CLIF"
 ABA_USUARIOS = "USUARIOS"
 CAB_DEPARA = ["CLIF_DESTINATARIO", "SIGLA"]
-CAB_USUARIOS = ["USUARIO", "SENHA", "ATIVO", "OBS"]
+CAB_USUARIOS = ["USUARIO", "SENHA", "ATIVO", "OBS", "PERFIL"]
+PERFIS_ADM = {"ADM", "ADMIN", "ADMINISTRADOR"}
 CAB_AUDIT = ["DATA_HORA", "USUARIO", "ACAO", "PEDIDO", "CAMPO", "ANTES", "DEPOIS", "DETALHE"]
 COLUNAS_EXTRAS_PEDIDOS = est.COLUNAS_EXTRAS_PEDIDOS
 
@@ -417,15 +418,20 @@ def reagendar(repo, pid, data_iso, motivo, usuario="web"):
     return {"pedido": pid, "data": core.fmt_data(d)}
 
 
-def excluir(repo, pid, usuario="web"):
+def excluir(repo, pid, usuario="web", motivo=""):
+    if not str(motivo or "").strip():
+        raise ValueError("Informe o motivo da exclusão.")
+    est.garantir_estrutura(repo)
     with _ESCRITA:
         alvo = [p for p in repo.ler(ABA_PEDIDOS, CAB_PEDIDOS, fresh=True) if core.norm_pedido(p.get("ID_PEDIDO")) == pid]
         if not alvo:
             raise LookupError("Pedido não encontrado na base.")
         if _viagem_despachada(repo, str(alvo[0].get("ID_VIAGEM", "") or "").strip()):
             raise PermissionError("Este pedido está em uma viagem já despachada e não pode ser excluído.")
+        est.arquivar(repo, usuario, "PEDIDO", pid, motivo, alvo[0])      # cópia completa antes de apagar
         repo.excluir_linhas(ABA_PEDIDOS, [alvo[0]["_linha"]])
-        repo.append_linhas(ABA_AUDIT, CAB_AUDIT, [_auditar(repo, usuario, "EXCLUIR", pid, "", "", "", "pedido removido da base")])
+        repo.append_linhas(ABA_AUDIT, CAB_AUDIT, [_auditar(repo, usuario, "EXCLUIR", pid, "", "", "",
+                                                           f"motivo: {str(motivo).strip()} · cópia na aba EXCLUIDOS")])
     return {"pedido": pid}
 
 
@@ -435,6 +441,124 @@ def visao(repo, de=None, ate=None):
     if de or ate:
         linhas = [l for l in linhas if l["data"] and (not de or l["data"] >= de) and (not ate or l["data"] <= ate)]
     return linhas
+
+
+# ------------------------------------------------------------------ cadastros (só ADM), sem apagar nada
+
+def listar_usuarios(repo):
+    """Usuários para a tela de cadastros (sem as senhas)."""
+    existe = any(core.chave(r.get("PERFIL")) in PERFIS_ADM for r in repo.ler(ABA_USUARIOS, CAB_USUARIOS))
+    return [{"usuario": str(r.get("USUARIO", "")).strip(), "obs": str(r.get("OBS", "") or ""),
+             "perfil": "ADM" if core.chave(r.get("PERFIL")) in PERFIS_ADM else "OPERADOR",
+             "ativo": core.chave(r.get("ATIVO")) not in _INATIVOS, "sem_adm": not existe}
+            for r in repo.ler(ABA_USUARIOS, CAB_USUARIOS) if str(r.get("USUARIO", "")).strip()]
+
+
+def cadastro(repo, op, usuario="web"):
+    lista, acao = op.get("lista"), op.get("acao")
+    valor = op.get("valor") or {}
+    chave_atual = core.chave(op.get("chave"))
+    if acao not in ("add", "edit", "rm", "ativar"):
+        raise ValueError("Ação inválida.")
+    if lista == "user":
+        aba, cab, col, tipo = ABA_USUARIOS, CAB_USUARIOS, "USUARIO", None
+    elif lista == "unit":
+        aba, cab, col, tipo = est.ABA_UNIDADES, est.CAB_UNIDADES, "UNIDADE", None
+    elif lista == "veh":
+        aba, cab, col, tipo = est.ABA_EQUIPE, est.CAB_EQUIPE, "NOME", "VEICULO"
+    elif lista in est.TIPO_EQUIPE:
+        aba, cab, col, tipo = est.ABA_EQUIPE, est.CAB_EQUIPE, "NOME", est.TIPO_EQUIPE[lista]
+    else:
+        raise ValueError("Lista de cadastro inválida.")
+    est.garantir_estrutura(repo)
+    repo.garantir_colunas(ABA_USUARIOS, CAB_USUARIOS)
+    nome = str(valor.get("nome", "")).strip()
+    if lista == "veh":
+        nome = nome.upper()
+    cap = valor.get("cap")
+    if lista == "veh" and acao in ("add", "edit"):
+        try:
+            cap = int(float(str(cap).replace(",", ".")))
+        except (TypeError, ValueError):
+            raise ValueError("Informe a capacidade do veículo em volumes (número).")
+        if cap <= 0:
+            raise ValueError("A capacidade precisa ser maior que zero.")
+    with _ESCRITA:
+        linhas = repo.ler(aba, cab, fresh=True)
+        do_tipo = [r for r in linhas if tipo is None or core.chave(r.get("TIPO")) == tipo]
+        achar = lambda k: next((r for r in do_tipo if core.chave(r.get(col)) == k), None)
+        foto = lambda r: {k: v for k, v in (r or {}).items() if not k.startswith("_") and k != "SENHA"}
+        edits, novos, trilha = [], [], []
+        aud = lambda a, antes, depois, det="": trilha.append(_auditar(repo, usuario, a, "", lista, antes, depois, det))
+        if acao == "add":
+            if not nome:
+                raise ValueError("Informe o nome.")
+            r = achar(core.chave(nome))
+            if r is not None and core.chave(r.get("ATIVO")) not in _INATIVOS:
+                raise ValueError(f"“{nome}” já está cadastrado.")
+            dados = {col: nome, "ATIVO": "SIM"}
+            if tipo:
+                dados["TIPO"] = tipo
+            if lista == "veh":
+                dados.update(DETALHE=str(valor.get("modelo", "")).strip(), CAPACIDADE=cap)
+            if lista == "user":
+                senha = str(valor.get("senha", "")).strip()
+                if len(senha) < 4:
+                    raise ValueError("A senha precisa ter pelo menos 4 caracteres.")
+                dados.update(SENHA=senha, PERFIL="ADM" if valor.get("perfil") == "ADM" else "OPERADOR",
+                             OBS=str(valor.get("obs", "")).strip())
+            if r is not None:          # já existia desativado: reativa com os dados novos
+                edits += [(r["_linha"], k, v) for k, v in dados.items()]
+                aud("CADASTRO_REATIVAR", json.dumps(foto(r), ensure_ascii=False), nome)
+            else:
+                novos.append(dados)
+                aud("CADASTRO_ADICIONAR", "", json.dumps(foto(dados), ensure_ascii=False))
+        else:
+            r = achar(chave_atual)
+            if r is None:
+                raise ValueError("Cadastro não encontrado (outra pessoa pode ter mudado). A tela foi atualizada.")
+            if acao == "rm":
+                if lista == "user" and core.chave(r.get("USUARIO")) == core.chave(usuario):
+                    raise ValueError("Você não pode desativar o seu próprio usuário.")
+                edits.append((r["_linha"], "ATIVO", "NAO"))
+                aud("CADASTRO_DESATIVAR", json.dumps(foto(r), ensure_ascii=False), "", str(op.get("motivo", "")).strip())
+            elif acao == "ativar":
+                edits.append((r["_linha"], "ATIVO", "SIM"))
+                aud("CADASTRO_REATIVAR", "", r.get(col))
+            else:   # edit
+                if nome and core.chave(nome) != chave_atual and achar(core.chave(nome)) is not None:
+                    raise ValueError(f"Já existe outro cadastro “{nome}”.")
+                novo = {}
+                if nome:
+                    novo[col] = nome
+                if lista == "veh":
+                    novo.update(DETALHE=str(valor.get("modelo", r.get("DETALHE", ""))).strip(), CAPACIDADE=cap)
+                if lista == "user":
+                    if valor.get("perfil") in ("ADM", "OPERADOR"):
+                        if valor["perfil"] != "ADM" and core.chave(r.get("USUARIO")) == core.chave(usuario):
+                            raise ValueError("Você não pode tirar o seu próprio perfil de administrador.")
+                        novo["PERFIL"] = valor["perfil"]
+                    if str(valor.get("senha", "")).strip():
+                        if len(str(valor["senha"]).strip()) < 4:
+                            raise ValueError("A senha precisa ter pelo menos 4 caracteres.")
+                        novo["SENHA"] = str(valor["senha"]).strip()
+                    if "obs" in valor:
+                        novo["OBS"] = str(valor.get("obs", "")).strip()
+                mud = {k: v for k, v in novo.items() if str(r.get(k, "")).strip() != str(v).strip()}
+                edits += [(r["_linha"], k, v) for k, v in mud.items()]
+                if mud:
+                    antes = {k: r.get(k, "") for k in mud if k != "SENHA"}
+                    depois = {k: v for k, v in mud.items() if k != "SENHA"}
+                    aud("CADASTRO_EDITAR", json.dumps(antes, ensure_ascii=False), json.dumps(depois, ensure_ascii=False),
+                        "senha trocada" if "SENHA" in mud else "")
+        if edits:
+            for k in {e[1] for e in edits}:
+                if k not in repo.cabecalho(aba):
+                    repo.garantir_colunas(aba, [k])
+        repo.set_celulas(aba, edits)
+        repo.append_linhas(aba, cab, novos)
+        repo.append_linhas(ABA_AUDIT, CAB_AUDIT, trilha)
+    return {"alterados": len(trilha)}
 
 
 # ------------------------------------------------------------------ rotas Flask
@@ -502,8 +626,16 @@ def _buscar_usuario(usuario):
             if not senha:
                 return None
             return {"usuario": str(r.get("USUARIO")).strip(), "senha": senha,
-                    "ativo": core.chave(r.get("ATIVO")) not in _INATIVOS}
+                    "ativo": core.chave(r.get("ATIVO")) not in _INATIVOS,
+                    "adm": core.chave(r.get("PERFIL")) in PERFIS_ADM or not _existe_adm()}
     return None
+
+
+def _existe_adm():
+    """Enquanto ninguém tiver PERFIL = ADM na aba USUARIOS, todos os usuários ativos são administradores
+    (assim ninguém fica trancado para fora). Basta marcar um ADM para valer a separação de perfis."""
+    return any(core.chave(r.get("PERFIL")) in PERFIS_ADM and core.chave(r.get("ATIVO")) not in _INATIVOS
+               for r in get_repo().ler(ABA_USUARIOS, CAB_USUARIOS))
 
 
 def usuario_autenticado():
@@ -530,6 +662,17 @@ def usuario_autenticado():
 
 def autenticado():
     return usuario_autenticado() is not None
+
+
+def eh_adm():
+    nome = usuario_autenticado()
+    if not nome:
+        return False
+    try:
+        u = _buscar_usuario(nome)
+    except Exception:
+        return False
+    return bool(u and u["adm"])
 
 
 def _usuario():
@@ -565,7 +708,7 @@ def rota_login():
         _falhas[ip] = recentes + [agora]
         return _erro("Usuário ou senha incorretos.", 401)
     _falhas.pop(ip, None)
-    return jsonify({"status": "success", "usuario": u["usuario"],
+    return jsonify({"status": "success", "usuario": u["usuario"], "adm": u["adm"],
                     "token": _serializer().dumps({"u": u["usuario"], "h": _marca(u["senha"])})})
 
 
@@ -637,7 +780,10 @@ def rota_reagendar(pid):
 @bp.post("/pedidos/<int:pid>/excluir")
 def rota_excluir(pid):
     try:
-        return jsonify({"status": "success", **excluir(get_repo(), pid, _usuario())})
+        c = request.get_json(silent=True) or {}
+        return jsonify({"status": "success", **excluir(get_repo(), pid, _usuario(), c.get("motivo"))})
+    except ValueError as e:
+        return _erro(e, 400)
     except LookupError as e:
         return _erro(e, 404)
     except PermissionError as e:
@@ -663,10 +809,43 @@ def rota_painel():
         est.garantir_estrutura(repo)
         repo.precarregar([ABA_PEDIDOS, ABA_CLIF, ABA_RESUMO, ABA_DEPARA, est.ABA_VIAGENS, est.ABA_PARADAS,
                           est.ABA_EQUIPE, est.ABA_UNIDADES], fresh=fresh)
-        return jsonify({"status": "success",
+        adm = eh_adm()
+        return jsonify({"status": "success", "adm": adm,
+                        "usuarios": listar_usuarios(repo) if adm else [],
                         "pedidos": visao(repo, request.args.get("de"), request.args.get("ate")),
                         "estado": est.estado(repo),
                         "inconsistencias": listar_inconsistencias(repo)})
+    except Exception as e:
+        return _erro(e)
+
+
+@bp.post("/cadastros")
+def rota_cadastros():
+    """{lista: mot|aux|conf|docs|veh|unit|user, acao: add|edit|rm|ativar, chave: <nome/placa atual>, valor: {...}}"""
+    if not eh_adm():
+        return _erro("Só um administrador pode alterar os cadastros.", 403)
+    try:
+        return jsonify({"status": "success", **cadastro(get_repo(), request.get_json(silent=True) or {}, _usuario())})
+    except ValueError as e:
+        return _erro(e, 400)
+    except Exception as e:
+        return _erro(e)
+
+
+@bp.get("/historico")
+def rota_historico():
+    """Últimas ações (AUDITORIA) e tudo o que foi excluído (EXCLUIDOS). Só administradores."""
+    if not eh_adm():
+        return _erro("Só um administrador pode ver o histórico.", 403)
+    try:
+        repo = get_repo()
+        est.garantir_estrutura(repo)
+        repo.precarregar([ABA_AUDIT, est.ABA_EXCLUIDOS])
+        limpa = lambda l: [{k: v for k, v in r.items() if not k.startswith("_")} for r in l]
+        n = min(int(request.args.get("n", 300)), 2000)
+        return jsonify({"status": "success",
+                        "auditoria": limpa(repo.ler(ABA_AUDIT, CAB_AUDIT)[-n:][::-1]),
+                        "excluidos": limpa(repo.ler(est.ABA_EXCLUIDOS, est.CAB_EXCLUIDOS)[-n:][::-1])})
     except Exception as e:
         return _erro(e)
 
@@ -675,7 +854,7 @@ def rota_painel():
 def rota_estado_aplicar():
     try:
         corpo = request.get_json(silent=True) or {}
-        return jsonify({"status": "success", **est.aplicar(get_repo(), corpo.get("mudancas"), _usuario())})
+        return jsonify({"status": "success", **est.aplicar(get_repo(), corpo.get("mudancas"), _usuario(), adm=eh_adm())})
     except Exception as e:
         return _erro(e)
 

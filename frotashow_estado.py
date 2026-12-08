@@ -16,10 +16,13 @@ from frotashow_core import ABA_PEDIDOS, CAB_PEDIDOS
 ESCRITA = threading.RLock()          # uma escrita por vez (compartilhada com frotashow_api)
 
 ABA_VIAGENS, ABA_PARADAS, ABA_EQUIPE, ABA_UNIDADES, ABA_AUDIT = "VIAGENS", "ROTEIRO_PARADAS", "FORTA_EQUIPE", "UNIDADES_SESA", "AUDITORIA"
+ABA_EXCLUIDOS = "EXCLUIDOS"          # lixeira: tudo o que sai da base fica guardado aqui, com quem/quando/por quê
 CAB_VIAGENS = ["ID_VIAGEM", "DATA", "PLACA", "MODELO", "MOTORISTA", "AUXILIAR_1", "AUXILIAR_2", "DESPACHADA",
-               "DESPACHADA_EM", "RESP_DOCUMENTACAO", "RESP_VALIDACAO", "LOG", "ATUALIZADO_EM", "ATUALIZADO_POR"]
+               "DESPACHADA_EM", "RESP_DOCUMENTACAO", "RESP_VALIDACAO", "LOG", "ATUALIZADO_EM", "ATUALIZADO_POR",
+               "AUXILIAR_3", "ISCA", "ISCAS"]
 CAB_PARADAS = ["ID_VIAGEM", "PARADA", "ENTRADA", "SAIDA"]
-CAB_EQUIPE = ["TIPO", "NOME", "DETALHE", "ATIVO"]
+CAB_EQUIPE = ["TIPO", "NOME", "DETALHE", "ATIVO", "CAPACIDADE"]
+CAB_EXCLUIDOS = ["DATA_HORA", "USUARIO", "TIPO", "ID", "MOTIVO", "DADOS"]
 CAB_UNIDADES = ["UNIDADE", "ATIVO"]
 CAB_AUDIT = ["DATA_HORA", "USUARIO", "ACAO", "PEDIDO", "CAMPO", "ANTES", "DEPOIS", "DETALHE"]
 COLUNAS_EXTRAS_PEDIDOS = ["CRITICO", "MOTIVO_CRITICO", "CONFERIDO_EM", "HISTORICO"]
@@ -27,7 +30,8 @@ COLUNAS_EXTRAS_PEDIDOS = ["CRITICO", "MOTIVO_CRITICO", "CONFERIDO_EM", "HISTORIC
 TIPO_EQUIPE = {"mot": "MOTORISTA", "aux": "AUXILIAR", "conf": "CONFERENTE", "docs": "DOCUMENTACAO"}
 CAMPO_VIAGEM = {"date": "DATA", "plate": "PLACA", "model": "MODELO", "driver": "MOTORISTA", "aux": "AUXILIAR_1",
                 "aux2": "AUXILIAR_2", "disp": "DESPACHADA", "dispAt": "DESPACHADA_EM", "docResp": "RESP_DOCUMENTACAO",
-                "valResp": "RESP_VALIDACAO", "log": "LOG"}
+                "valResp": "RESP_VALIDACAO", "log": "LOG", "aux3": "AUXILIAR_3", "isca": "ISCA", "iscas": "ISCAS"}
+EDITAVEL_DESPACHADA = {"log"}        # depois de despachada, só o registro (log) muda sem liberar a edição
 CAMPO_PEDIDO = {"truck": "ID_VIAGEM", "conf": "CONFERENTE", "confAt": "CONFERIDO_EM", "hist": "HISTORICO"}
 INATIVOS = {"NAO", "N", "0", "FALSE", "INATIVO"}
 
@@ -64,7 +68,8 @@ def viagem_do_sheet(r, paradas=None):
             "model": _s(r.get("MODELO")), "driver": _s(r.get("MOTORISTA")), "aux": _s(r.get("AUXILIAR_1")),
             "aux2": _s(r.get("AUXILIAR_2")), "disp": _s(r.get("DESPACHADA")).upper() in ("SIM", "S", "TRUE", "1"),
             "dispAt": _s(r.get("DESPACHADA_EM")), "docResp": _s(r.get("RESP_DOCUMENTACAO")),
-            "valResp": _s(r.get("RESP_VALIDACAO")), "log": _lista(r.get("LOG")), "stops": paradas or {}}
+            "valResp": _s(r.get("RESP_VALIDACAO")), "log": _lista(r.get("LOG")), "aux3": _s(r.get("AUXILIAR_3")),
+            "isca": _s(r.get("ISCA")).upper(), "iscas": _s(r.get("ISCAS")), "stops": paradas or {}}
 
 
 def campo_viagem(r, campo):
@@ -96,7 +101,8 @@ def garantir_estrutura(repo):
     if _estrutura_ok:
         return
     for aba, cab in ((ABA_VIAGENS, CAB_VIAGENS), (ABA_PARADAS, CAB_PARADAS), (ABA_EQUIPE, CAB_EQUIPE),
-                     (ABA_UNIDADES, CAB_UNIDADES), (ABA_AUDIT, CAB_AUDIT), (ABA_PEDIDOS, CAB_PEDIDOS + COLUNAS_EXTRAS_PEDIDOS)):
+                     (ABA_UNIDADES, CAB_UNIDADES), (ABA_AUDIT, CAB_AUDIT), (ABA_EXCLUIDOS, CAB_EXCLUIDOS),
+                     (ABA_PEDIDOS, CAB_PEDIDOS + COLUNAS_EXTRAS_PEDIDOS)):
         repo.garantir_colunas(aba, cab)
     _estrutura_ok = True
 
@@ -130,13 +136,29 @@ def estado(repo, fresh=False):
             continue
         tipo = core.chave(r.get("TIPO"))
         if tipo == "VEICULO":
-            fleet.append({"plate": _s(r["NOME"]).upper(), "model": _s(r.get("DETALHE"))})
+            fleet.append({"plate": _s(r["NOME"]).upper(), "model": _s(r.get("DETALHE")), "cap": _cap(r.get("CAPACIDADE"))})
         else:
             for k, v in TIPO_EQUIPE.items():
                 if v == tipo:
                     crew[k].append(_s(r["NOME"]))
     units = [_s(r.get("UNIDADE")) for r in un if _s(r.get("UNIDADE")) and core.chave(r.get("ATIVO")) not in INATIVOS]
     return {"trucks": trucks, "crew": crew, "fleet": fleet, "units": units, "cadastros_vazio": not (eq or un)}
+
+
+def _cap(v):
+    try:
+        n = int(float(str(v).replace(",", ".")))
+        return n if n > 0 else None
+    except (TypeError, ValueError):
+        return None
+
+
+def arquivar(repo, usuario, tipo, ident, motivo, dados):
+    """Guarda na aba EXCLUIDOS uma cópia completa do que está saindo da base (nada some sem rastro)."""
+    limpo = {k: v for k, v in (dados or {}).items() if not str(k).startswith("_")} if isinstance(dados, dict) else dados
+    repo.append_linhas(ABA_EXCLUIDOS, CAB_EXCLUIDOS, [{
+        "DATA_HORA": datetime.now().strftime("%d/%m/%Y %H:%M:%S"), "USUARIO": usuario, "TIPO": tipo, "ID": _s(ident),
+        "MOTIVO": _s(motivo), "DADOS": json.dumps(limpo, ensure_ascii=False, default=str)}])
 
 
 # ------------------------------------------------------------------ aplicar mudanças
@@ -179,10 +201,10 @@ class _Aba:
         repo.excluir_linhas(self.nome, self.excluir)
 
 
-def aplicar(repo, mudancas, usuario="web"):
+def aplicar(repo, mudancas, usuario="web", adm=False):
     garantir_estrutura(repo)
     agora = datetime.now().strftime("%d/%m/%Y %H:%M:%S")
-    conflitos, remap, trilha, aplicadas = [], {}, [], 0
+    conflitos, remap, trilha, aplicadas, lixeira = [], {}, [], 0, []
     with ESCRITA:
         lidas = set()
         if hasattr(repo, "precarregar"):    # 1 leitura no Google para as 5 abas (antes eram 10+)
@@ -234,8 +256,17 @@ def aplicar(repo, mudancas, usuario="web"):
                 if not row:
                     conflito(op, "A viagem não existe mais (outra pessoa a excluiu).")
                     continue
-                for campo, mud in (op.get("campos") or {}).items():
+                campos_op = op.get("campos") or {}
+                despachada = viagem_do_sheet(row)["disp"]
+                liberando = "disp" in campos_op and not (campos_op["disp"] or {}).get("para")
+                if liberando and despachada and not adm:
+                    conflito(op, f"Só um administrador pode liberar a edição da viagem {vid}.")
+                    continue
+                for campo, mud in campos_op.items():
                     if campo not in CAMPO_VIAGEM:
+                        continue
+                    if despachada and not liberando and campo not in EDITAVEL_DESPACHADA and campo != "disp":
+                        conflito(op, f"A viagem {vid} já foi despachada: libere a edição antes de alterar ({campo}).", campo=campo)
                         continue
                     atual = campo_viagem(row, campo)
                     if nv(atual) == nv(mud.get("para")):
@@ -251,8 +282,12 @@ def aplicar(repo, mudancas, usuario="web"):
             # ------------------------------------------------ paradas (torre de controle)
             elif t == "stop":
                 vid = rid(_s(op.get("id")))
-                if not viagem(vid):
+                vrow = viagem(vid)
+                if not vrow:
                     conflito(op, "A viagem não existe mais.")
+                    continue
+                if not viagem_do_sheet(vrow)["disp"]:
+                    conflito(op, f"A viagem {vid} ainda não foi despachada.")
                     continue
                 parada, campo = _s(op.get("parada")), "ENTRADA" if op.get("campo") == "in" else "SAIDA"
                 row = next((r for r in PR.rows if _s(r.get("ID_VIAGEM")) == vid and _s(r.get("PARADA")) == parada), None)
@@ -261,16 +296,28 @@ def aplicar(repo, mudancas, usuario="web"):
                 if nv(row.get(campo) if row else "") != nv(op.get("de")):
                     conflito(op, f"A parada {parada} já foi registrada por outra pessoa.")
                     continue
+                if nv(op.get("de")) and not adm:     # horário já marcado: fica travado
+                    conflito(op, f"O horário da parada {parada} já foi registrado. Só um administrador pode corrigir.")
+                    continue
+                if nv(op.get("de")) and not _s(op.get("motivo")):
+                    conflito(op, f"Informe o motivo para corrigir o horário da parada {parada}.")
+                    continue
                 if row is None:
                     row = PR.add({"ID_VIAGEM": vid, "PARADA": parada, "ENTRADA": "", "SAIDA": ""})
                 PR.set(row, campo, _s(op.get("para")))
-                trilha.append(_auditar(usuario, "PARADA_" + ("ENTRADA" if campo == "ENTRADA" else "SAIDA"), "", parada, nv(op.get("de")), nv(op.get("para")), vid))
+                acao = ("CORRIGIR_" if nv(op.get("de")) else "PARADA_") + ("ENTRADA" if campo == "ENTRADA" else "SAIDA")
+                trilha.append(_auditar(usuario, acao, "", parada, nv(op.get("de")), nv(op.get("para")),
+                                       vid + (f" · motivo: {_s(op.get('motivo'))}" if nv(op.get("de")) else "")))
                 aplicadas += 1
             # ------------------------------------------------ pedido x viagem / conferência
             elif t == "ovl":
                 row = pedido(op.get("id"))
                 if not row:
                     conflito(op, "O pedido não existe mais na base.")
+                    continue
+                atual_v = viagem(rid(_s(row.get("ID_VIAGEM"))))
+                if atual_v is not None and viagem_do_sheet(atual_v)["disp"] and set(op.get("campos") or {}) - {"hist"}:
+                    conflito(op, f"O pedido #{op.get('id')} está numa viagem já despachada: libere a edição antes de alterar.")
                     continue
                 for campo, mud in (op.get("campos") or {}).items():
                     if campo not in CAMPO_PEDIDO:
@@ -287,6 +334,9 @@ def aplicar(repo, mudancas, usuario="web"):
                         if para and not viagem(para):
                             conflito(op, f"A viagem {para} não existe mais.", campo=campo)
                             continue
+                        if para and viagem_do_sheet(viagem(para))["disp"]:
+                            conflito(op, f"A viagem {para} já foi despachada.", campo=campo)
+                            continue
                     PD.set(row, CAMPO_PEDIDO[campo], "\n".join(para or []) if campo == "hist" else _s(para))
                     acao = {"truck": "ATRIBUIR_PEDIDO", "conf": "CONFERIR_PEDIDO", "confAt": "CONFERIR_PEDIDO"}.get(campo, "HISTORICO_PEDIDO")
                     if campo != "hist":
@@ -298,16 +348,27 @@ def aplicar(repo, mudancas, usuario="web"):
                 row = viagem(vid)
                 if not row:
                     continue          # já foi excluída: nada a fazer
-                for r in [r for r in PR.rows if _s(r.get("ID_VIAGEM")) == vid]:
+                if viagem_do_sheet(row)["disp"]:
+                    conflito(op, f"A viagem {vid} já foi despachada e não pode ser excluída.")
+                    continue
+                paradas_v = [r for r in PR.rows if _s(r.get("ID_VIAGEM")) == vid]
+                pedidos_v = [_s(core.norm_pedido(p.get("ID_PEDIDO"))) for p in PD.rows if _s(p.get("ID_VIAGEM")) == vid]
+                lixeira.append(("VIAGEM", vid, _s(op.get("motivo")),
+                                {"viagem": row, "paradas": paradas_v, "pedidos_devolvidos_a_doca": pedidos_v}))
+                for r in paradas_v:
                     PR.remove(r)
                 for p in [p for p in PD.rows if _s(p.get("ID_VIAGEM")) == vid]:
                     for col in ("ID_VIAGEM", "CONFERENTE", "CONFERIDO_EM"):
                         PD.set(p, col, "")
                 VG.remove(row)
-                trilha.append(_auditar(usuario, "VIAGEM_EXCLUIR", "", "ID_VIAGEM", vid, "", ""))
+                trilha.append(_auditar(usuario, "VIAGEM_EXCLUIR", "", "ID_VIAGEM", vid, "",
+                                       f"motivo: {_s(op.get('motivo')) or '—'} · cópia na aba EXCLUIDOS"))
                 aplicadas += 1
             # ------------------------------------------------ cadastros
             elif t == "cad":
+                if not adm:
+                    conflito(op, "Só um administrador pode mexer nos cadastros.")
+                    continue
                 lista, acao, valor = op.get("lista"), op.get("acao"), op.get("valor")
                 if lista == "unit":
                     aba, tipo, nome, det, coluna = UN, None, _s(valor), "", "UNIDADE"
@@ -327,10 +388,12 @@ def aplicar(repo, mudancas, usuario="web"):
                     trilha.append(_auditar(usuario, "CADASTRO_ADICIONAR", "", lista, "", nome))
                     aplicadas += 1
                 elif acao == "rm" and achar():
-                    aba.remove(achar())
+                    aba.set(achar(), "ATIVO", "NAO")        # desativa (a linha continua na planilha)
                     trilha.append(_auditar(usuario, "CADASTRO_REMOVER", "", lista, nome, ""))
                     aplicadas += 1
 
+        for tipo, ident, motivo, dados in lixeira:   # cópia antes de apagar
+            arquivar(repo, usuario, tipo, ident, motivo, dados)
         for aba in (VG, PR, PD, EQ, UN):
             aba.gravar(repo)
         try:                  # a auditoria não pode derrubar uma alteração que já foi gravada
