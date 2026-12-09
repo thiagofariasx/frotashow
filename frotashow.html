@@ -601,12 +601,12 @@ function renderYard(){
   const t=s.t,os=tripOrders(t),vol=sum(os,'vol'),c=cap(t),pct=vol/c,g={};
   os.forEach(o=>(g[o.dest]=g[o.dest]||[]).push(o));
   if(s.k==='run'){const r=route(t),st=status(t);
-   return `<article class="truck run"><div class="top"><span class="plate">${esc(t.plate)}</span><span class="pill ${st[1]}">${st[0]}</span><small style="margin-left:auto">${t.id}</small></div>
+   return `<article class="truck run"><div class="top"><span class="plate">${esc(t.plate)}</span><span class="pill ${st[1]}">${st[0]}</span></div>
    <div class="rt">${esc(crewOf(t).join(' + '))} · ${os.length} pedidos · ${vol} vol. · ${r.n}/${r.pts.length} pontos</div>${truckSVG(t.model,pct)}
    <p class="empty">Fica disponível aqui quando o retorno ao CD for registrado.</p><button class="btn alt wide" data-act="nav" data-v="tower">Acompanhar na Torre</button></article>`;}
   const f=(l,k,list,empty)=>`<label for="${t.id}_${k}">${l}</label><select id="${t.id}_${k}" data-ch="trip" data-t="${t.id}" data-k="${k}">${opts(list,t[k],empty)}</select>`;
   const vs=fr.concat([{plate:t.plate,model:t.model}]);
-  return `<article class="truck" data-t="${t.id}"><div class="top"><span class="plate">${esc(t.plate)}</span><span class="pill">Em montagem</span><small>${t.id}</small><button class="lnk r" style="margin-left:auto" data-act="delTrip" data-id="${t.id}">Excluir viagem</button></div>
+  return `<article class="truck" data-t="${t.id}"><div class="top"><span class="plate">${esc(t.plate)}</span><span class="pill">Em montagem</span><button class="lnk r" style="margin-left:auto" data-act="delTrip" data-id="${t.id}">Excluir viagem</button></div>
   <div class="rt">CD RV Ímola → ${Object.keys(g).map(esc).join(' → ')||'…'} → CD RV Ímola</div>${truckSVG(t.model,pct)}
   <div class="meter ${pct>1?'full':pct>.8?'mid':''}"><i style="width:${Math.min(pct,1)*100}%"></i></div>
   <div class="stats"><span>${vol}/${c} vol. · ${Math.round(pct*100)}% · ${Object.keys(g).length} paradas</span><b>${brl(sum(os,'val'))}</b></div>
@@ -614,6 +614,7 @@ function renderYard(){
   <div class="g2"><label for="${t.id}_plate">Veículo</label><select id="${t.id}_plate" data-ch="trip" data-t="${t.id}" data-k="plate">${vs.map(v=>`<option value="${esc(v.plate)}"${v.plate===t.plate?' selected':''}>${esc(v.plate)} · ${esc(v.model)}</option>`).join('')}</select>
   ${f('Motorista','driver',C.mot,'Selecione')}${auxFields(t,f,C)}${f('Documentação','docResp',C.docs,'Selecione')}${f('Validação','valResp',C.conf.concat(C.docs),'Selecione')}</div>
   <div class="load">${os.length?Object.entries(g).map(([d,l])=>`<div class="grp"><span>${esc(d)}</span><span class="mut">${l.length} ped. · ${sum(l,'vol')} vol.</span></div>`+l.map(o=>`<div class="it"><span><span class="oid">#${esc(o.id)}</span>${snow(o)}${histBtn(o.id)} ${o.vol} vol.${o.pct<100?` <span class="pill">${o.pct}%</span>`:''}</span><span><select data-ch="conf" data-id="${esc(o.id)}" aria-label="Conferente do pedido ${esc(o.id)}">${opts(C.conf,o.conf,'Conferente')}</select><input type="time" class="tm-in" data-ch="confAt" data-id="${esc(o.id)}" value="${esc(o.confAt||'')}" aria-label="Hora da conferência"><button class="lnk r" data-act="rm" data-id="${esc(o.id)}">tirar</button></span></div>`).join('')).join(''):'<p class="empty">Arraste pedidos para cá</p>'}</div>
+  <button class="btn alt wide" data-act="preConf" data-id="${t.id}" title="Lista dos pedidos para conferir a carga antes de despachar">🖨 Imprimir pré-conferência</button>
   <button class="btn wide" data-act="dispatch" data-id="${t.id}">Despachar viagem</button>${(t.log||[]).map(l=>`<div class="hist">↪ ${esc(l)}</div>`).join('')}</article>`;
  }).join(''):`<p class="empty panel">Nenhum veículo cadastrado. Adicione em Cadastros.</p>`;
  $$('#dock .card').forEach(c=>{
@@ -640,7 +641,7 @@ function renderDisp(){
   const s=m.includes('rota')?['Em rota','no']:m.includes('wait')?['Aguardando saída','']:m.includes('mont')?['Em montagem','']:m.length?['Retornou','ok']:['Disponível','ok'];
   return `<span class="pill ${s[1]}">${esc(f.plate)} · ${esc(f.model)}: ${s[0]}</span>`;}).join('');
  $('#dispList').innerHTML=ts.length?ts.map(t=>{const os=tripOrders(t),st=status(t);
-  return `<article class="panel route"><div class="rh"><span class="plate">${esc(t.plate)}</span><h3>${esc(t.model)}</h3><span class="pill ${st[1]}">${st[0]}</span><small>${t.id} · despachada ${esc(t.dispAt)}</small><span style="margin-left:auto"></span><button class="btn alt sm" data-act="print" data-id="${t.id}">Imprimir romaneio</button>${ADM?`<button class="btn alt sm" data-act="unlock" data-id="${t.id}">Liberar edição</button>`:''}</div>
+  return `<article class="panel route"><div class="rh"><span class="plate">${esc(t.plate)}</span><h3>${esc(t.model)}</h3><span class="pill ${st[1]}">${st[0]}</span><small>despachada ${esc(t.dispAt)}</small><span style="margin-left:auto"></span><button class="btn alt sm" data-act="print" data-id="${t.id}">Imprimir romaneio</button>${ADM?`<button class="btn alt sm" data-act="unlock" data-id="${t.id}">Liberar edição</button>`:''}</div>
   <p style="margin:10px 0">Motorista <b>${esc(t.driver)}</b> · Ajudantes <b>${esc(auxOf(t).join(', ')||'—')}</b> · Isca <b>${t.isca==='SIM'?esc(t.iscas||'sim'):t.isca==='NAO'?'não':'—'}</b> · Documentação <b>${esc(t.docResp)}</b> · Validação <b>${esc(t.valResp)}</b> · <b>${sum(os,'vol')} vol.</b> · <b>${brl(sum(os,'val'))}</b></p>
   <div class="tw"><table class="tbl"><thead><tr><th>Pedido</th><th>Destino</th><th>Categoria</th><th>Vol.</th><th>Valor</th><th>Conferente</th><th>Hora</th></tr></thead><tbody>${os.map(o=>`<tr><td class="nw"><span class="oid">#${esc(o.id)}</span>${snow(o)}${histBtn(o.id)}</td><td>${esc(o.dest)}${o.crit?' <span class="pill">⚠</span>':''}</td><td>${esc(o.cat)}</td><td>${o.vol}</td><td>${brl(o.val)}</td><td>${esc(o.conf)}</td><td>${esc(o.confAt)}</td></tr>`).join('')}</tbody></table></div>${(t.log||[]).map(l=>`<div class="hist">↪ ${esc(l)}</div>`).join('')}</article>`;}).join('')
   :`<p class="empty panel">Nenhum caminhão despachado em ${fmtL(sel)}.</p>`;
@@ -692,9 +693,16 @@ function ask(t,label,fn){form(t,[],()=>{fn();},label);}
 function parseDate(s){s=(s||'').trim();const m=s.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2,4})$/);if(m)return `${m[3].length===2?'20'+m[3]:m[3]}-${pad(m[2])}-${pad(m[1])}`;return /^\d{4}-\d{2}-\d{2}$/.test(s)?s:null;}
 const num=s=>parseFloat(String(s||'').replace(/[^\d,.-]/g,'').replace(/\.(?=\d{3})/g,'').replace(',','.'))||0;
 function printTrip(t){const os=tripOrders(t),g=[...new Set(os.map(o=>o.dest))];
- $('#print').innerHTML=`<h2>Romaneio de expedição · ${t.id}</h2><p>CD RV Ímola CE · ${fmtL(t.date)} · despachada ${esc(t.dispAt)}<br>Veículo <b>${esc(t.plate)}</b> (${esc(t.model)}) · Motorista <b>${esc(t.driver)}</b> · Ajudantes <b>${esc(auxOf(t).join(', ')||'—')}</b> · Isca <b>${t.isca==='SIM'?esc(t.iscas||'sim'):t.isca==='NAO'?'não':'—'}</b><br>Documentação <b>${esc(t.docResp)}</b> · Validação <b>${esc(t.valResp)}</b></p>
+ $('#print').innerHTML=`<h2>Romaneio de expedição · ${esc(t.plate)}</h2><p>CD RV Ímola CE · ${fmtL(t.date)} · despachada ${esc(t.dispAt)}<br>Veículo <b>${esc(t.plate)}</b> (${esc(t.model)}) · Motorista <b>${esc(t.driver)}</b> · Ajudantes <b>${esc(auxOf(t).join(', ')||'—')}</b> · Isca <b>${t.isca==='SIM'?esc(t.iscas||'sim'):t.isca==='NAO'?'não':'—'}</b><br>Documentação <b>${esc(t.docResp)}</b> · Validação <b>${esc(t.valResp)}</b></p>
  <table><thead><tr><th>#</th><th>Destino</th><th>Pedido</th><th>Categoria</th><th>Vol.</th><th>Valor</th><th>Conferente</th><th>Recebido por / hora</th></tr></thead><tbody>${os.map(o=>`<tr><td>${g.indexOf(o.dest)+1}</td><td>${esc(o.dest)}</td><td>${esc(o.id)}${FRIO(o)?' ❄':''}</td><td>${esc(o.cat)}</td><td>${o.vol}</td><td>${brl(o.val)}</td><td>${esc(o.conf)} ${esc(o.confAt)}</td><td></td></tr>`).join('')}</tbody></table>
  <p><b>Total:</b> ${g.length} paradas · ${os.length} pedidos · ${sum(os,'vol')} volumes · ${brl(sum(os,'val'))}</p><div class="sig"><div>Motorista</div><div>Conferência</div><div>Validação</div></div>`;
+ window.print();
+}
+/* pré-conferência: lista para conferir a carga antes de despachar */
+function printPre(t){const os=tripOrders(t),g=[...new Set(os.map(o=>o.dest))],ord=os.slice().sort((a,b)=>g.indexOf(a.dest)-g.indexOf(b.dest)),vol=sum(os,'vol'),c=cap(t),inc=os.filter(o=>(o.pct??100)<100).length;
+ $('#print').innerHTML=`<h2>Pré-conferência de carregamento</h2><p>CD RV Ímola CE · ${fmtL(t.date)} · impresso em ${esc(nowStr())} por ${esc(WHO||'')}<br>Veículo <b>${esc(t.model)}</b> · Placa <b>${esc(t.plate)}</b> · Motorista <b>${esc(t.driver||'—')}</b> · Ajudantes <b>${esc(auxOf(t).join(', ')||'—')}</b><br>Destinos <b>${g.map(esc).join(' → ')||'—'}</b> · Ocupação <b>${vol}/${c} vol. (${Math.round(vol/c*100)}%)</b></p>
+ <table><thead><tr><th>#</th><th>Destino</th><th>Pedido</th><th>Categoria</th><th>Volumes</th><th>% separação</th><th>Conferido</th></tr></thead><tbody>${ord.map(o=>{const p=o.pct??100;return `<tr><td>${g.indexOf(o.dest)+1}</td><td>${esc(o.dest)}</td><td>${esc(o.id)}${FRIO(o)?' ❄':''}</td><td>${esc(o.cat)}</td><td>${o.vol}</td><td>${p<100?`<b>${p}%</b>`:'100%'}</td><td>☐</td></tr>`;}).join('')||'<tr><td colspan="7">Nenhum pedido no veículo</td></tr>'}</tbody></table>
+ <p><b>Total:</b> ${g.length} destino${g.length===1?'':'s'} · ${os.length} pedido${os.length===1?'':'s'} · ${vol} volumes${inc?` · <b>${inc} pedido${inc>1?'s':''} com separação incompleta</b>`:''}</p><div class="sig"><div>Conferente</div><div>Motorista</div><div>Validação</div></div>`;
  window.print();
 }
 
@@ -732,7 +740,7 @@ const ACT={
   ask(`Excluir o pedido #${o.id} (${o.dest})? Essa ação não pode ser desfeita.`,'Excluir',()=>{S.orders=S.orders.filter(x=>x!==o);});},
  startTrip:d=>{createTrip(d.p);commit();},
  delTrip:d=>{const t=S.trucks.find(t=>t.id===d.id),n=tripOrders(t).length;
-  ask(`Excluir a viagem ${t.id} (${t.plate})?${n?` Os ${n} pedidos voltam para a doca.`:''}`,'Excluir',()=>{tripOrders(t).forEach(o=>{o.truck=null;o.conf='';o.confAt='';});S.trucks=S.trucks.filter(x=>x!==t);});},
+  ask(`Excluir a viagem do ${t.plate}?${n?` Os ${n} pedidos voltam para a doca.`:''}`,'Excluir',()=>{tripOrders(t).forEach(o=>{o.truck=null;o.conf='';o.confAt='';});S.trucks=S.trucks.filter(x=>x!==t);});},
  rm:d=>assign(d.id,null),
  dispatch:d=>{const t=S.trucks.find(t=>t.id===d.id),os=tripOrders(t);
   if(!os.length)return msg('Coloque ao menos um pedido no caminhão antes de despachar.');
@@ -745,6 +753,7 @@ const ACT={
   if(w.length)ask(`Atenção: ${w.join(' e ')}. Despachar mesmo assim?`,'Despachar',go);else{go();commit();}},
  unlock:d=>{const t=S.trucks.find(t=>t.id===d.id);form('Liberar edição · '+t.plate,[{k:'why',l:'Motivo da liberação',t:'area',req:1}],v=>{t.disp=false;(t.log=t.log||[]).push(`liberada ${nowStr()}: ${v.why}`);},'Liberar');},
  print:d=>printTrip(S.trucks.find(t=>t.id===d.id)),
+ preConf:d=>printPre(S.trucks.find(t=>t.id===d.id)),
  towerNow:d=>{const t=S.trucks.find(t=>t.id===d.id),nf=nextField(route(t));if(!nf)return;(t.stops[nf.p.k]=t.stops[nf.p.k]||{})[nf.k]=hm();commit();},
  addVeh:()=>form('Novo veículo',[{k:'plate',l:'Placa',req:1},{k:'model',l:'Modelo',opts:Object.keys(MODELS).map(m=>[m,`${m} · ${MODELS[m].cap} vol.`])}],v=>{const p=v.plate.toUpperCase();if(S.fleet.some(f=>f.plate===p))return 'Essa placa já está cadastrada.';S.fleet.push({plate:p,model:v.model});}),
  addCrew:d=>form('Nova pessoa · '+ROLES[d.l],[{k:'name',l:'Nome',req:1}],v=>{if(S.crew[d.l].includes(v.name))return 'Esse nome já está na lista.';S.crew[d.l].push(v.name);}),
@@ -995,20 +1004,22 @@ function HIST_ICO(){return '<svg width="14" height="14" viewBox="0 0 24 24" fill
 function histBtn(id){return `<button class="hbtn" data-act="ordHist" data-id="${esc(id)}" title="Histórico do pedido #${esc(id)}" aria-label="Histórico do pedido ${esc(id)}">${HIST_ICO()}</button>`;}
 const CAMPO_TXT={date:'Data',plate:'Placa',model:'Modelo',driver:'Motorista',aux:'Ajudante 1',aux2:'Ajudante 2',aux3:'Ajudante 3',docResp:'Documentação',valResp:'Validação',isca:'Isca',iscas:'Números das iscas',dispAt:'Despachada em',log:'Registro',DATA_EXPEDICAO:'Data',MACRO_PROJETO:'Macro',DESTINO:'Destino',PEDIDO_SECUNDARIO:'Pedido secundário'};
 const paradaNm=k=>k==='__out'?'saída do CD':k==='__ret'?'retorno ao CD':k;
+/* mostra a viagem pela placa e pelo dia, sem o código VG */
+function vgName(id){if(!id)return '';const t=S.trucks.find(t=>t.id===id);const m=String(id).match(/^VG-\d{4}(\d{2})(\d{2})-/);const d=m?`${m[2]}/${m[1]}`:'';return t?`${t.plate}${d?' · '+d:''}`:(d?`viagem de ${d}`:'viagem');}
 function histTxt(r){const A=r.ACAO,a=r.ANTES||'',b=r.DEPOIS||'',c=r.CAMPO||'',det=r.DETALHE||'',x=v=>`<b>${esc(v||'—')}</b>`;
  switch(A){
   case 'IMPORTAR':return 'Pedido importado na base';
   case 'REAGENDAR':return `Reagendado de ${x(a)} para ${x(b)}${det?` · motivo: ${esc(det)}`:''}`;
-  case 'ATRIBUIR_PEDIDO':return b?`Colocado na viagem ${x(b)}${a?` (antes em ${esc(a)})`:''}`:`Retirado da viagem ${x(a)} (voltou para a doca)`;
+  case 'ATRIBUIR_PEDIDO':return b?`Colocado no veículo ${x(vgName(b))}${a?` (antes em ${esc(vgName(a))})`:''}`:`Retirado do veículo ${x(vgName(a))} (voltou para a doca)`;
   case 'CONFERIR_PEDIDO':return c==='confAt'?`Hora da conferência: ${x(b)}${a?` (antes ${esc(a)})`:''}`:`Conferente: ${x(b||'removido')}${a?` (antes ${esc(a)})`:''}`;
   case 'ACEITAR_CORRECAO':return `Aceita a correção do CLIF em ${esc(CAMPO_TXT[c]||c)}: ${esc(a||'—')} → ${x(b)}`;
   case 'REJEITAR_INCONSISTENCIA':return `Inconsistência rejeitada: mantido ${x(a)} (CLIF: ${esc(b||'—')})${det?` · ${esc(det)}`:''}`;
   case 'VINCULAR_DESTINO':return `Destinatário do CLIF ${esc(a)} vinculado à sigla ${x(b)}`;
   case 'EXCLUIR':return `Pedido excluído · ${esc(det)}`;
-  case 'VIAGEM_CRIAR':return `Viagem ${x(b)} criada${det?` (${esc(det)})`:''}`;
+  case 'VIAGEM_CRIAR':return `Viagem criada${det?` (${esc(det)})`:''}`;
   case 'DESPACHAR':return 'Viagem despachada';
   case 'LIBERAR_EDICAO':return 'Edição da viagem liberada';
-  case 'VIAGEM_EXCLUIR':return `Viagem ${x(a)} cancelada · ${esc(det)}`;
+  case 'VIAGEM_EXCLUIR':return `Viagem ${x(vgName(a))} cancelada · ${esc(det)}`;
   case 'PARADA_ENTRADA':case 'PARADA_SAIDA':return `${A.endsWith('ENTRADA')?'Chegada':'Saída'} registrada (${esc(paradaNm(c))}) às ${x(b)}`;
   case 'CORRIGIR_ENTRADA':case 'CORRIGIR_SAIDA':{const m=det.split(' · motivo: ')[1];return `Horário de ${A.endsWith('ENTRADA')?'chegada':'saída'} (${esc(paradaNm(c))}) corrigido: ${esc(a)} → ${x(b)}${m?` · motivo: ${esc(m)}`:''}`;}
   case 'VIAGEM_EDITAR':if(c==='log'){let l=[];try{l=JSON.parse(b);}catch(e){}return `Registro da viagem: ${esc(l[l.length-1]||b)}`;}
@@ -1019,8 +1030,8 @@ function histTxt(r){const A=r.ACAO,a=r.ANTES||'',b=r.DEPOIS||'',c=r.CAMPO||'',de
 ACT.ordHist=async d=>{const dl=$('#dlg');dl.classList.add('wide');
  dl.innerHTML=`<h3>Histórico do pedido #${esc(d.id)}</h3><p class="hist">Carregando…</p>`;if(!dl.open)dl.showModal();
  try{const j=await api(`${API}/pedidos/${encodeURIComponent(d.id)}/historico`),it=j.itens||[];
-  dl.innerHTML=`<h3>Histórico do pedido #${esc(d.id)}</h3><p class="hist">Tudo o que aconteceu com o pedido e com as viagens em que ele esteve${j.viagens.length?` (${j.viagens.map(esc).join(', ')})`:''}.${j.pendentes?' Algumas alterações de agora há pouco ainda estão sendo gravadas.':''}</p>
-  <ol class="tl">${it.length?it.slice().reverse().map(r=>`<li><time>${esc(r.DATA_HORA)}</time><span>${histTxt(r)}${r.VIAGEM?` <span class="pill nt">${esc(r.VIAGEM)}</span>`:''}</span><small>${esc(r.USUARIO||'')}</small></li>`).join(''):'<li class="mut">Nenhum registro ainda.</li>'}</ol>
+  dl.innerHTML=`<h3>Histórico do pedido #${esc(d.id)}</h3><p class="hist">Tudo o que aconteceu com o pedido e com as viagens em que ele esteve${j.viagens.length?` (${j.viagens.map(v=>esc(vgName(v))).join(', ')})`:''}.${j.pendentes?' Algumas alterações de agora há pouco ainda estão sendo gravadas.':''}</p>
+  <ol class="tl">${it.length?it.slice().reverse().map(r=>`<li><time>${esc(r.DATA_HORA)}</time><span>${histTxt(r)}${r.VIAGEM?` <span class="pill nt">${esc(vgName(r.VIAGEM))}</span>`:''}</span><small>${esc(r.USUARIO||'')}</small></li>`).join(''):'<li class="mut">Nenhum registro ainda.</li>'}</ol>
   <div class="act"><button class="btn" id="fc">Fechar</button></div>`;$('#fc').onclick=()=>dl.close();}
  catch(e){dl.innerHTML=`<p>${esc(e.message)}</p><div class="act"><button class="btn" id="fc">Fechar</button></div>`;$('#fc').onclick=()=>dl.close();}};
 $('#dlg').addEventListener('close',()=>$('#dlg').classList.remove('wide'));
@@ -1047,7 +1058,7 @@ ACT.dispatch=d=>{const t=S.trucks.find(t=>t.id===d.id),os=tripOrders(t);
  const go=()=>askIsca(t);
  if(w.length)ask(`Atenção: ${w.join(' e ')}. Continuar com o despacho?`,'Continuar',()=>setTimeout(go,60));else go();};
 function askIsca(t){const d=$('#dlg');
- d.innerHTML=`<h3>${esc(t.plate)} vai precisar de isca?</h3><p class="hist">Antes de despachar a viagem ${esc(t.id)}: o veículo vai sair com isca?</p>
+ d.innerHTML=`<h3>${esc(t.plate)} vai precisar de isca?</h3><p class="hist">Antes de despachar a viagem: o veículo vai sair com isca?</p>
  <div class="isca-opts" id="iq"><button class="btn alt" id="inao">Não precisa</button><button class="btn" id="isim">Sim, vai com isca</button></div>
  <form id="ibox" hidden><label>Número(s) da(s) isca(s)</label><div id="ilist"></div><button type="button" class="lnk" id="iadd">+ adicionar outra isca</button>
  <p class="no" id="ierr" role="alert"></p><div class="act"><button type="button" class="btn alt" id="ivolta">Voltar</button><button class="btn">Despachar</button></div></form>
@@ -1066,7 +1077,7 @@ function askIsca(t){const d=$('#dlg');
 ACT.unlock=d=>{if(!ADM)return msg('Só um administrador pode liberar a edição de uma viagem despachada.');
  const t=S.trucks.find(t=>t.id===d.id);form('Liberar edição · '+t.plate,[{t:'note',l:'A viagem volta para o pátio. Ao despachar de novo, a isca será perguntada outra vez.'},{k:'why',l:'Motivo da liberação',t:'area',req:1}],v=>{t.disp=false;(t.log=t.log||[]).push(`liberada ${nowStr()} por ${WHO}: ${v.why}`);},'Liberar');};
 ACT.delTrip=d=>{const t=S.trucks.find(t=>t.id===d.id),n=tripOrders(t).length;
- form(`Excluir a viagem ${t.id} (${t.plate})`,[{t:'note',l:`${n?`Os ${n} pedidos voltam para a doca. `:''}Uma cópia da viagem fica guardada no histórico (aba EXCLUIDOS).`},{k:'why',l:'Motivo da exclusão',t:'area',req:1}],v=>{
+ form(`Excluir a viagem do ${t.plate}`,[{t:'note',l:`${n?`Os ${n} pedidos voltam para a doca. `:''}Uma cópia da viagem fica guardada no histórico (aba EXCLUIDOS).`},{k:'why',l:'Motivo da exclusão',t:'area',req:1}],v=>{
   DELMOT[t.id]=v.why;tripOrders(t).forEach(o=>{o.truck=null;o.conf='';o.confAt='';});S.trucks=S.trucks.filter(x=>x!==t);},'Excluir');};
 ACT.fixStop=d=>{if(!ADM)return;const t=S.trucks.find(t=>t.id===d.t),p=t.stops[d.s]||{},nm=d.s==='__out'?'saída do CD':d.s==='__ret'?'retorno ao CD':d.s;
  form(`Corrigir ${d.k==='in'?'chegada':'saída'} · ${nm}`,[{t:'note',l:`Registrado: <b>${esc(p[d.k]||'')}</b>. A correção fica no histórico com o seu usuário e o motivo.`},{k:'tm',l:'Horário correto',t:'time',v:p[d.k]||'',req:1},{k:'why',l:'Motivo da correção',t:'area',req:1}],v=>{
