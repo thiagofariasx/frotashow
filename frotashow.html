@@ -447,7 +447,7 @@ const fmt=s=>s.split('-').reverse().slice(0,2).join('/');
 const fmtL=s=>s.split('-').reverse().join('/');
 const hm=()=>new Date().toTimeString().slice(0,5);
 const nowStr=()=>new Date().toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
-const brl=v=>(v||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL',maximumFractionDigits:0});
+const brl=v=>(v||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL',minimumFractionDigits:2,maximumFractionDigits:2});
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const $=s=>document.querySelector(s),$$=s=>document.querySelectorAll(s);
 const col=m=>`var(${MACROS[m]||'--gh'})`;
@@ -682,7 +682,7 @@ function commit(){save();render();}
 /* ---------- diálogos ---------- */
 function form(title,fields,ok,okLabel){
  const d=$('#dlg');
- d.innerHTML=`<form id="ff"><h3>${esc(title)}</h3>`+fields.map(f=>f.t==='note'?`<p class="hist">${f.l}</p>`:f.t==='chk'?`<label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="f_${f.k}"${f.v?' checked':''}>${f.l}</label>`:`<label for="f_${f.k}">${f.l}</label>`+(f.opts?`<select id="f_${f.k}">${f.opts.map(o=>{const[v,l]=Array.isArray(o)?o:[o,o];return `<option value="${esc(v)}"${v===f.v?' selected':''}>${esc(l)}</option>`;}).join('')}</select>`:f.t==='area'?`<textarea id="f_${f.k}" rows="${f.rows||2}" placeholder="${esc(f.ph||'')}"></textarea>`:`<input id="f_${f.k}" type="${f.t||'text'}" value="${esc(f.v||'')}" placeholder="${esc(f.ph||'')}">`)).join('')+`<p class="no" id="ferr" role="alert"></p><div class="act"><button type="button" class="btn alt" id="fc">Cancelar</button><button class="btn">${okLabel||'Salvar'}</button></div></form>`;
+ d.innerHTML=`<form id="ff"><h3>${esc(title)}</h3>`+fields.map(f=>f.t==='note'?`<p class="hist">${f.l}</p>`:f.t==='chk'?`<label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="f_${f.k}"${f.v?' checked':''}>${f.l}</label>`:`<label for="f_${f.k}">${f.l}</label>`+(f.opts?`<select id="f_${f.k}">${f.opts.map(o=>{const[v,l]=Array.isArray(o)?o:[o,o];return `<option value="${esc(v)}"${v===f.v?' selected':''}>${esc(l)}</option>`;}).join('')}</select>`:f.t==='area'?`<textarea id="f_${f.k}" rows="${f.rows||2}" placeholder="${esc(f.ph||'')}"></textarea>`:`<input id="f_${f.k}" type="${f.t||'text'}"${f.step?` step="${f.step}" inputmode="decimal"`:''} value="${esc(f.v||'')}" placeholder="${esc(f.ph||'')}">`)).join('')+`<p class="no" id="ferr" role="alert"></p><div class="act"><button type="button" class="btn alt" id="fc">Cancelar</button><button class="btn">${okLabel||'Salvar'}</button></div></form>`;
  d.showModal();$('#fc').onclick=()=>d.close();
  $('#ff').onsubmit=e=>{e.preventDefault();const v={};for(const f of fields){if(f.t==='note')continue;const el=$('#f_'+f.k);v[f.k]=f.t==='chk'?el.checked:el.value.trim();if(f.req&&!v[f.k]){$('#ferr').textContent='Preencha: '+f.l;return;}}
   const r=ok(v);if(typeof r==='string'){$('#ferr').textContent=r;return;}d.close();commit();};
@@ -715,7 +715,7 @@ const ACT={
  today:()=>setSel(TODAY),
  filter:d=>{filter=d.f;renderYard();},
  addOrder:()=>{if(!S.units.length)return msg('Cadastre uma unidade de destino primeiro.');
-  form('Novo pedido',[{k:'id',l:'Número do pedido',req:1},{k:'sec',l:'Pedido secundário (opcional)'},{k:'dest',l:'Destino (unidade)',opts:S.units},{k:'date',l:'Data de expedição',t:'date',v:sel,req:1},{k:'macro',l:'Macro-projeto',opts:Object.keys(MACROS)},{k:'cat',l:'Categoria',opts:CATS},{k:'vol',l:'Volumes (deixe vazio para aguardar o CLIF)',t:'number'},{k:'val',l:'Valor em R$ (opcional)',t:'number'},{k:'crit',l:'Pedido crítico',t:'chk'}],v=>{
+  form('Novo pedido',[{k:'id',l:'Número do pedido',req:1},{k:'sec',l:'Pedido secundário (opcional)'},{k:'dest',l:'Destino (unidade)',opts:S.units},{k:'date',l:'Data de expedição',t:'date',v:sel,req:1},{k:'macro',l:'Macro-projeto',opts:Object.keys(MACROS)},{k:'cat',l:'Categoria',opts:CATS},{k:'vol',l:'Volumes (deixe vazio para aguardar o CLIF)',t:'number'},{k:'val',l:'Valor em R$ (opcional, com centavos)',t:'number',step:'0.01'},{k:'crit',l:'Pedido crítico',t:'chk'}],v=>{
   if(S.orders.some(o=>o.id===v.id))return 'Esse pedido já existe.';
   const vol=Math.max(0,Math.round(+v.vol||0));
   S.orders.push({id:v.id,sec:v.sec,date:v.date,dest:v.dest,cat:v.cat,macro:v.macro,st:vol?'Expedição':'Aguardando CLIF',pct:vol?100:0,vol,val:+v.val||0,crit:v.crit,truck:null});});},
