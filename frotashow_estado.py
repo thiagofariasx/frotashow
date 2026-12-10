@@ -19,7 +19,7 @@ ABA_VIAGENS, ABA_PARADAS, ABA_EQUIPE, ABA_UNIDADES, ABA_AUDIT = "VIAGENS", "ROTE
 ABA_EXCLUIDOS = "EXCLUIDOS"          # lixeira: tudo o que sai da base fica guardado aqui, com quem/quando/por quê
 CAB_VIAGENS = ["ID_VIAGEM", "DATA", "PLACA", "MODELO", "MOTORISTA", "AUXILIAR_1", "AUXILIAR_2", "DESPACHADA",
                "DESPACHADA_EM", "RESP_DOCUMENTACAO", "RESP_VALIDACAO", "LOG", "ATUALIZADO_EM", "ATUALIZADO_POR",
-               "AUXILIAR_3", "ISCA", "ISCAS"]
+               "AUXILIAR_3", "ISCA", "ISCAS", "ORDEM_PARADAS"]
 CAB_PARADAS = ["ID_VIAGEM", "PARADA", "ENTRADA", "SAIDA"]
 CAB_EQUIPE = ["TIPO", "NOME", "DETALHE", "ATIVO", "CAPACIDADE"]
 CAB_EXCLUIDOS = ["DATA_HORA", "USUARIO", "TIPO", "ID", "MOTIVO", "DADOS"]
@@ -32,8 +32,10 @@ COLUNAS_EXTRAS_PEDIDOS = ["CRITICO", "MOTIVO_CRITICO", "CONFERIDO_EM", "HISTORIC
 TIPO_EQUIPE = {"mot": "MOTORISTA", "aux": "AUXILIAR", "conf": "CONFERENTE", "docs": "DOCUMENTACAO"}
 CAMPO_VIAGEM = {"date": "DATA", "plate": "PLACA", "model": "MODELO", "driver": "MOTORISTA", "aux": "AUXILIAR_1",
                 "aux2": "AUXILIAR_2", "disp": "DESPACHADA", "dispAt": "DESPACHADA_EM", "docResp": "RESP_DOCUMENTACAO",
-                "valResp": "RESP_VALIDACAO", "log": "LOG", "aux3": "AUXILIAR_3", "isca": "ISCA", "iscas": "ISCAS"}
+                "valResp": "RESP_VALIDACAO", "log": "LOG", "aux3": "AUXILIAR_3", "isca": "ISCA", "iscas": "ISCAS",
+                "ordem": "ORDEM_PARADAS"}
 EDITAVEL_DESPACHADA = {"log"}        # depois de despachada, só o registro (log) muda sem liberar a edição
+ORDEM_ANTES_DA_SAIDA = {"ordem"}     # a ordem dos destinos muda depois de despachada, até a saída do CD ser registrada
 CAMPO_PEDIDO = {"truck": "ID_VIAGEM", "conf": "CONFERENTE", "confAt": "CONFERIDO_EM", "hist": "HISTORICO"}
 INATIVOS = {"NAO", "N", "0", "FALSE", "INATIVO"}
 
@@ -71,7 +73,7 @@ def viagem_do_sheet(r, paradas=None):
             "aux2": _s(r.get("AUXILIAR_2")), "disp": _s(r.get("DESPACHADA")).upper() in ("SIM", "S", "TRUE", "1"),
             "dispAt": _s(r.get("DESPACHADA_EM")), "docResp": _s(r.get("RESP_DOCUMENTACAO")),
             "valResp": _s(r.get("RESP_VALIDACAO")), "log": _lista(r.get("LOG")), "aux3": _s(r.get("AUXILIAR_3")),
-            "isca": _s(r.get("ISCA")).upper(), "iscas": _s(r.get("ISCAS")), "stops": paradas or {}}
+            "isca": _s(r.get("ISCA")).upper(), "iscas": _s(r.get("ISCAS")), "ordem": _s(r.get("ORDEM_PARADAS")), "stops": paradas or {}}
 
 
 def campo_viagem(r, campo):
@@ -271,7 +273,13 @@ def aplicar(repo, mudancas, usuario="web", adm=False):
                 for campo, mud in campos_op.items():
                     if campo not in CAMPO_VIAGEM:
                         continue
-                    if despachada and not liberando and campo not in EDITAVEL_DESPACHADA and campo != "disp":
+                    if despachada and not liberando and campo in ORDEM_ANTES_DA_SAIDA:
+                        saiu = any(_s(p.get("ID_VIAGEM")) == vid and _s(p.get("PARADA")) == "__out" and _s(p.get("SAIDA"))
+                                   for p in PR.rows)
+                        if saiu:
+                            conflito(op, f"A rota da viagem {vid} já começou (saída do CD registrada): a ordem dos destinos não pode mais mudar.", campo=campo)
+                            continue
+                    elif despachada and not liberando and campo not in EDITAVEL_DESPACHADA and campo != "disp":
                         conflito(op, f"A viagem {vid} já foi despachada: libere a edição antes de alterar ({campo}).", campo=campo)
                         continue
                     atual = campo_viagem(row, campo)
@@ -282,7 +290,7 @@ def aplicar(repo, mudancas, usuario="web", adm=False):
                         continue
                     VG.set(row, CAMPO_VIAGEM[campo], valor_para_sheet(campo, mud.get("para")))
                     carimbo(row)
-                    acao = ("DESPACHAR" if mud.get("para") else "LIBERAR_EDICAO") if campo == "disp" else "VIAGEM_EDITAR"
+                    acao = ("DESPACHAR" if mud.get("para") else "LIBERAR_EDICAO") if campo == "disp" else "ORDEM_ROTA" if campo == "ordem" else "VIAGEM_EDITAR"
                     trilha.append(_auditar(usuario, acao, "", campo, nv(mud.get("de")), nv(mud.get("para")), vid))
                     aplicadas += 1
             # ------------------------------------------------ paradas (torre de controle)

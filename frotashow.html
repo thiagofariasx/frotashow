@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
+<script>try{var _t=localStorage.getItem("fs.theme");if(_t)document.documentElement.dataset.theme=_t;}catch(e){}</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>FrotaShow – Expedição RV Ímola CE</title>
@@ -15,6 +16,21 @@
 --sh:0 1px 2px #14263a14,0 4px 14px #14263a0d;--r:14px}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0d1720;--surf:#15222e;--surf2:#1a2a38;--ink:#e8f0ea;--mut:#93a6b5;--line:#2a3d4d;--blue:#0b3e75;--blue2:#082f5a;
 --gh:#2f7fd0;--ceaf:#12a05e;--cesaf:#c9900a;--jud:#8a6cc4;--cbaf:#22b3c6;--rv:#ea6a2a;--cebuc:#d252bd;--sesa:#8fa3b8;--outros:#8895a3;--warn:#4a3d0a;--warnink:#ffe9a3;--okbg:#0f3d26;--okink:#9be3bd;--nobg:#4a1c18;--noink:#ffb4ac;--green:#12a05e;--red:#ef6a5f;--sh:none}}
+:root[data-theme="dark"]{--bg:#0d1720;--surf:#15222e;--surf2:#1a2a38;--ink:#e8f0ea;--mut:#93a6b5;--line:#2a3d4d;--blue:#0b3e75;--blue2:#082f5a;
+--gh:#2f7fd0;--ceaf:#12a05e;--cesaf:#c9900a;--jud:#8a6cc4;--cbaf:#22b3c6;--rv:#ea6a2a;--cebuc:#d252bd;--sesa:#8fa3b8;--outros:#8895a3;--warn:#4a3d0a;--warnink:#ffe9a3;--okbg:#0f3d26;--okink:#9be3bd;--nobg:#4a1c18;--noink:#ffb4ac;--green:#12a05e;--red:#ef6a5f;--sh:none;color-scheme:dark}:root[data-theme="light"]{color-scheme:light}
+:root[data-theme="dark"] .lg-claro{display:none!important}:root[data-theme="dark"] .lg-escuro{display:block!important}
+:root[data-theme="dark"] .snow{background:#123a5a;color:#9fd3ff}
+.thm{width:30px;height:30px;flex:0 0 auto;border-radius:50%;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.12);color:#fff;font-size:15px;line-height:1;cursor:pointer;display:inline-grid;place-items:center;margin-right:6px;transition:background .2s,transform .2s var(--e-out)}
+.thm:hover{background:rgba(255,255,255,.24);transform:scale(1.08)}.thm:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.lg-thm{position:absolute;top:16px;right:16px;z-index:5;margin:0;border-color:var(--line);background:var(--surf);color:var(--ink);box-shadow:var(--sh)}.lg-thm:hover{background:var(--surf2)}.lg-thm:focus-visible{outline-color:var(--gh)}
+.reord{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:10px 0 4px;padding:8px 10px;border:1px dashed var(--line);border-radius:12px;background:var(--surf2)}
+.reord>.mut{font-size:12px;width:100%}.reord .cd{font-size:12px;font-weight:700;color:var(--mut)}.reord .sep{color:var(--mut);font-size:12px}
+.rchip{display:inline-flex;align-items:center;gap:2px;padding:3px 4px 3px 8px;border:1px solid var(--line);border-radius:999px;background:var(--surf);cursor:grab;font-weight:600;user-select:none;transition:transform .2s var(--e-out),box-shadow .2s,border-color .2s,opacity .2s}
+.rchip b{display:inline-grid;place-items:center;width:18px;height:18px;margin-right:4px;border-radius:50%;background:var(--gh);color:#fff;font-size:11px}
+.rchip:hover{transform:translateY(-1px);box-shadow:0 4px 12px rgba(0,0,0,.14)}.rchip.drag{opacity:.4;cursor:grabbing}.rchip.over{border-color:var(--gh);transform:scale(1.06)}
+.rchip .mv{border:0;background:none;color:var(--mut);cursor:pointer;min-width:26px;min-height:26px;border-radius:50%;font-size:11px}.rchip .mv:hover:not([disabled]){background:var(--surf2);color:var(--ink)}.rchip .mv[disabled]{opacity:.25;cursor:default}
+.rchip.moved{animation:rpop .45s var(--e-spring)}@keyframes rpop{0%{transform:scale(.85)}60%{transform:scale(1.08)}100%{transform:none}}
+@media (prefers-reduced-motion:reduce){.rchip.moved{animation:none}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Figtree,system-ui,sans-serif;padding-bottom:env(safe-area-inset-bottom,0)}
 h1,h2,h3{font-family:'Bricolage Grotesque',Figtree,sans-serif;margin:0;line-height:1.2}
@@ -366,7 +382,7 @@ dialog.wide{width:min(760px,96vw)}
     <button data-act="nav" data-v="inc" aria-keyshortcuts="6">Inconsistências <span class="cnt" id="cInc"></span> <kbd aria-hidden="true" title="Atalho: tecla 6">6</kbd></button>
     <button data-act="nav" data-v="cad" aria-keyshortcuts="7" hidden>Cadastros <kbd aria-hidden="true" title="Atalho: tecla 7">7</kbd></button>
   </nav>
-  <span id="savest" role="status" aria-live="polite"></span><span id="who"></span>
+  <span id="savest" role="status" aria-live="polite"></span><button type="button" class="thm" data-act="theme"></button><span id="who"></span>
 </div></header>
 <div class="daybar"><div>
   <div class="daypick"><button class="ico" data-act="dstep" data-n="-1" aria-label="Dia anterior">‹</button><input type="date" id="dsel" aria-label="Dia de trabalho"><button class="ico" data-act="dstep" data-n="1" aria-label="Próximo dia">›</button><button class="btn alt sm" data-act="today">Hoje</button></div>
@@ -408,6 +424,7 @@ dialog.wide{width:min(760px,96vw)}
 <section id="print"></section>
 <dialog id="dlg"></dialog>
 <div id="login">
+<button type="button" class="thm lg-thm" data-act="theme"></button>
 <section class="lg-side" aria-hidden="true">
  <svg class="lg-rings" viewBox="0 0 620 620"><circle class="r1" cx="310" cy="310" r="270"/><circle class="r2" cx="310" cy="310" r="200"/><circle class="r3" cx="310" cy="310" r="135"/><circle class="core" cx="310" cy="310" r="30"/></svg>
  <img class="lg-logo-w" src="/static/logo-rv-imola-branco.png" alt="">
@@ -501,8 +518,12 @@ let sel=TODAY,vm={y:dt(sel).getFullYear(),m:dt(sel).getMonth()},view='cal',filte
 const dayOrders=d=>S.orders.filter(o=>o.date===d);
 const tripOrders=t=>S.orders.filter(o=>o.truck===t.id);
 const cap=t=>capOf(t.plate,t.model);
+/* destinos na ordem da rota: a ordem escolhida na Torre (t.ordem = 'HIAS|HGF') e, depois, a ordem em que entraram no carro */
+function stopOrder(t){const ds=[...new Set(tripOrders(t).map(o=>o.dest))],ord=String(t.ordem||'').split('|').filter(Boolean);
+ return ds.map((d,i)=>[d,ord.includes(d)?ord.indexOf(d):1000+i]).sort((a,b)=>a[1]-b[1]).map(x=>x[0]);}
+const saiuCD=t=>!!(t.stops&&t.stops.__out&&t.stops.__out.out);
 function route(t){
- const stops=[...new Set(tripOrders(t).map(o=>o.dest))],d=t.stops=t.stops||{};
+ const stops=stopOrder(t),d=t.stops=t.stops||{};
  const pts=[{k:'__out',nm:'CD RV Ímola',sub:'saída',f:['out']},...stops.map(s=>({k:s,nm:s,f:['in','out']})),{k:'__ret',nm:'CD RV Ímola',sub:'retorno',f:['in']}];
  const done=p=>p.f.every(k=>d[p.k]&&d[p.k][k]),cur=pts.findIndex(p=>!done(p));
  return {pts,done,cur,d,n:pts.filter(done).length};
@@ -607,13 +628,13 @@ function renderYard(){
   const f=(l,k,list,empty)=>`<label for="${t.id}_${k}">${l}</label><select id="${t.id}_${k}" data-ch="trip" data-t="${t.id}" data-k="${k}">${opts(list,t[k],empty)}</select>`;
   const vs=fr.concat([{plate:t.plate,model:t.model}]);
   return `<article class="truck" data-t="${t.id}"><div class="top"><span class="plate">${esc(t.plate)}</span><span class="pill">Em montagem</span><button class="lnk r" style="margin-left:auto" data-act="delTrip" data-id="${t.id}">Excluir viagem</button></div>
-  <div class="rt">CD RV Ímola → ${Object.keys(g).map(esc).join(' → ')||'…'} → CD RV Ímola</div>${truckSVG(t.model,pct)}
+  <div class="rt">CD RV Ímola → ${stopOrder(t).map(esc).join(' → ')||'…'} → CD RV Ímola</div>${truckSVG(t.model,pct)}
   <div class="meter ${pct>1?'full':pct>.8?'mid':''}"><i style="width:${Math.min(pct,1)*100}%"></i></div>
   <div class="stats"><span>${vol}/${c} vol. · ${Math.round(pct*100)}% · ${Object.keys(g).length} paradas</span><b>${brl(sum(os,'val'))}</b></div>
   ${pct>1?`<div class="alert">Acima da capacidade em ${vol-c} volumes</div>`:''}
   <div class="g2"><label for="${t.id}_plate">Veículo</label><select id="${t.id}_plate" data-ch="trip" data-t="${t.id}" data-k="plate">${vs.map(v=>`<option value="${esc(v.plate)}"${v.plate===t.plate?' selected':''}>${esc(v.plate)} · ${esc(v.model)}</option>`).join('')}</select>
   ${f('Motorista','driver',C.mot,'Selecione')}${auxFields(t,f,C)}${f('Documentação','docResp',C.docs,'Selecione')}${f('Validação','valResp',C.conf.concat(C.docs),'Selecione')}</div>
-  <div class="load">${os.length?Object.entries(g).map(([d,l])=>`<div class="grp"><span>${esc(d)}</span><span class="mut">${l.length} ped. · ${sum(l,'vol')} vol.</span></div>`+l.map(o=>`<div class="it"><span><span class="oid">#${esc(o.id)}</span>${snow(o)}${histBtn(o.id)} ${o.vol} vol.${o.pct<100?` <span class="pill">${o.pct}%</span>`:''}</span><span><select data-ch="conf" data-id="${esc(o.id)}" aria-label="Conferente do pedido ${esc(o.id)}">${opts(C.conf,o.conf,'Conferente')}</select><input type="time" class="tm-in" data-ch="confAt" data-id="${esc(o.id)}" value="${esc(o.confAt||'')}" aria-label="Hora da conferência"><button class="lnk r" data-act="rm" data-id="${esc(o.id)}">tirar</button></span></div>`).join('')).join(''):'<p class="empty">Arraste pedidos para cá</p>'}</div>
+  <div class="load">${os.length?stopOrder(t).map(d=>[d,g[d]]).map(([d,l])=>`<div class="grp"><span>${esc(d)}</span><span class="mut">${l.length} ped. · ${sum(l,'vol')} vol.</span></div>`+l.map(o=>`<div class="it"><span><span class="oid">#${esc(o.id)}</span>${snow(o)}${histBtn(o.id)} ${o.vol} vol.${o.pct<100?` <span class="pill">${o.pct}%</span>`:''}</span><span><select data-ch="conf" data-id="${esc(o.id)}" aria-label="Conferente do pedido ${esc(o.id)}">${opts(C.conf,o.conf,'Conferente')}</select><input type="time" class="tm-in" data-ch="confAt" data-id="${esc(o.id)}" value="${esc(o.confAt||'')}" aria-label="Hora da conferência"><button class="lnk r" data-act="rm" data-id="${esc(o.id)}">tirar</button></span></div>`).join('')).join(''):'<p class="empty">Arraste pedidos para cá</p>'}</div>
   <button class="btn alt wide" data-act="preConf" data-id="${t.id}" title="Lista dos pedidos para conferir a carga antes de despachar">🖨 Imprimir pré-conferência</button>
   <button class="btn wide" data-act="dispatch" data-id="${t.id}">Despachar viagem</button>${(t.log||[]).map(l=>`<div class="hist">↪ ${esc(l)}</div>`).join('')}</article>`;
  }).join(''):`<p class="empty panel">Nenhum veículo cadastrado. Adicione em Cadastros.</p>`;
@@ -656,8 +677,9 @@ function renderTower(){
    const vez=nf&&nf.p.k===p.k&&nf.k===k;
    return `<label>${lb}<br><input type="time" class="tm-in" data-ch="stop" data-t="${t.id}" data-s="${esc(p.k)}" data-k="${k}"${vez?'':' disabled title="Registre os pontos na ordem da rota"'}></label>`;};
   return `<article class="panel route" data-t="${t.id}"><div class="rh"><span class="plate">${esc(t.plate)}</span><h3>${esc(crewOf(t).join(' + '))}</h3><span class="pill" data-st></span><small data-pg></small>${t.isca==='SIM'?`<span class="pill nt" title="Iscas no veículo">Isca: ${esc(t.iscas)}</span>`:''}<span style="margin-left:auto"></span><button class="btn sm" data-act="towerNow" data-id="${t.id}"></button></div>
-  <div class="track">${r.pts.map(p=>`<div class="stop"><div class="pt"></div><div class="nm">${esc(p.nm)}${p.sub?`<br><small>${p.sub}</small>`:''}</div>${p.f.map(k=>cell(p,k)).join('')}</div>`).join('')}</div></article>`;}).join('')
+  ${reordBar(t)}<div class="track">${r.pts.map(p=>`<div class="stop"><div class="pt"></div><div class="nm">${esc(p.nm)}${p.sub?`<br><small>${p.sub}</small>`:''}</div>${p.f.map(k=>cell(p,k)).join('')}</div>`).join('')}</div></article>`;}).join('')
   :`<p class="empty panel">Nenhuma viagem despachada em ${fmtL(sel)}. Despache os caminhões no Pátio de carga.</p>`;
+ bindReord();
  paintTower();
 }
 function nextField(r){if(r.cur<0)return null;const p=r.pts[r.cur],k=p.f.find(k=>!(r.d[p.k]&&r.d[p.k][k]));return {p,k};}
@@ -692,14 +714,14 @@ function ask(t,label,fn){form(t,[],()=>{fn();},label);}
 
 function parseDate(s){s=(s||'').trim();const m=s.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2,4})$/);if(m)return `${m[3].length===2?'20'+m[3]:m[3]}-${pad(m[2])}-${pad(m[1])}`;return /^\d{4}-\d{2}-\d{2}$/.test(s)?s:null;}
 const num=s=>parseFloat(String(s||'').replace(/[^\d,.-]/g,'').replace(/\.(?=\d{3})/g,'').replace(',','.'))||0;
-function printTrip(t){const os=tripOrders(t),g=[...new Set(os.map(o=>o.dest))];
+function printTrip(t){const g=stopOrder(t),os=tripOrders(t).sort((a,b)=>g.indexOf(a.dest)-g.indexOf(b.dest));
  $('#print').innerHTML=`<h2>Romaneio de expedição · ${esc(t.plate)}</h2><p>CD RV Ímola CE · ${fmtL(t.date)} · despachada ${esc(t.dispAt)}<br>Veículo <b>${esc(t.plate)}</b> (${esc(t.model)}) · Motorista <b>${esc(t.driver)}</b> · Ajudantes <b>${esc(auxOf(t).join(', ')||'—')}</b> · Isca <b>${t.isca==='SIM'?esc(t.iscas||'sim'):t.isca==='NAO'?'não':'—'}</b><br>Documentação <b>${esc(t.docResp)}</b> · Validação <b>${esc(t.valResp)}</b></p>
  <table><thead><tr><th>#</th><th>Destino</th><th>Pedido</th><th>Categoria</th><th>Vol.</th><th>Valor</th><th>Conferente</th><th>Recebido por / hora</th></tr></thead><tbody>${os.map(o=>`<tr><td>${g.indexOf(o.dest)+1}</td><td>${esc(o.dest)}</td><td>${esc(o.id)}${FRIO(o)?' ❄':''}</td><td>${esc(o.cat)}</td><td>${o.vol}</td><td>${brl(o.val)}</td><td>${esc(o.conf)} ${esc(o.confAt)}</td><td></td></tr>`).join('')}</tbody></table>
  <p><b>Total:</b> ${g.length} paradas · ${os.length} pedidos · ${sum(os,'vol')} volumes · ${brl(sum(os,'val'))}</p><div class="sig"><div>Motorista</div><div>Conferência</div><div>Validação</div></div>`;
  window.print();
 }
 /* pré-conferência: lista para conferir a carga antes de despachar */
-function printPre(t){const os=tripOrders(t),g=[...new Set(os.map(o=>o.dest))],ord=os.slice().sort((a,b)=>g.indexOf(a.dest)-g.indexOf(b.dest)),vol=sum(os,'vol'),c=cap(t),inc=os.filter(o=>(o.pct??100)<100).length,semV=os.filter(o=>!(+o.val>0)).length;
+function printPre(t){const os=tripOrders(t),g=stopOrder(t),ord=os.slice().sort((a,b)=>g.indexOf(a.dest)-g.indexOf(b.dest)),vol=sum(os,'vol'),c=cap(t),inc=os.filter(o=>(o.pct??100)<100).length,semV=os.filter(o=>!(+o.val>0)).length;
  $('#print').innerHTML=`<h2>Pré-conferência de carregamento</h2><p>CD RV Ímola CE · ${fmtL(t.date)} · impresso em ${esc(nowStr())} por ${esc(WHO||'')}<br>Veículo <b>${esc(t.model)}</b> · Placa <b>${esc(t.plate)}</b> · Motorista <b>${esc(t.driver||'—')}</b> · Ajudantes <b>${esc(auxOf(t).join(', ')||'—')}</b><br>Destinos <b>${g.map(esc).join(' → ')||'—'}</b> · Ocupação <b>${vol}/${c} vol. (${Math.round(vol/c*100)}%)</b></p>
  <table><thead><tr><th>#</th><th>Destino</th><th>Pedido</th><th>Categoria</th><th>Volumes</th><th>Valor da carga</th><th>% separação</th><th style="width:18%">MAPA</th><th style="width:22%">Conferente</th></tr></thead><tbody>${ord.map(o=>{const p=o.pct??100;return `<tr><td>${g.indexOf(o.dest)+1}</td><td>${esc(o.dest)}</td><td>${esc(o.id)}${FRIO(o)?' ❄':''}</td><td>${esc(o.cat)}</td><td>${o.vol}</td><td style="white-space:nowrap">${+o.val>0?brl(o.val):'aguardando CLIF'}</td><td>${p<100?`<b>${p}%</b>`:'100%'}</td><td></td><td></td></tr>`;}).join('')||'<tr><td colspan="9">Nenhum pedido no veículo</td></tr>'}</tbody></table>
  <p><b>Total:</b> ${g.length} destino${g.length===1?'':'s'} · ${os.length} pedido${os.length===1?'':'s'} · ${vol} volumes · ${brl(sum(os,'val'))}${semV?` (${semV} sem valor do CLIF)`:''}${inc?` · <b>${inc} pedido${inc>1?'s':''} com separação incompleta</b>`:''}</p><div class="sig"><div style="flex:0 0 50%">Conferente do carregamento</div></div>`;
@@ -831,7 +853,7 @@ $('#lform').onsubmit=async e=>{e.preventDefault();$('#lerr').textContent='';
 let BASE=null,pushTimer=null,pushing=false,applying=false,DERIVED=new Set();
 const fsClone=x=>JSON.parse(JSON.stringify(x));
 const nrm=v=>(v===undefined||v===null||v===''||v===false||(Array.isArray(v)&&!v.length))?'':(typeof v==='object'?JSON.stringify(v):String(v).trim());
-const TRUCK_FIELDS=['date','plate','model','driver','aux','aux2','aux3','disp','dispAt','docResp','valResp','log','isca','iscas'];
+const TRUCK_FIELDS=['date','plate','model','driver','aux','aux2','aux3','disp','dispAt','docResp','valResp','log','isca','iscas','ordem'];
 function fsSlices(){const ovl={};S.orders.forEach(o=>{ovl[o.id]={truck:o.truck||'',conf:o.conf||'',confAt:o.confAt||'',hist:o.hist||[]};});return {trucks:S.trucks,ovl,units:S.units,crew:S.crew,fleet:S.fleet};}
 function fsDiff(){
  const cur=fsSlices(),b=BASE,ch=[],bt=new Map(b.trucks.map(t=>[t.id,t])),ct=new Set(cur.trucks.map(t=>t.id));
@@ -1016,6 +1038,7 @@ function histTxt(r){const A=r.ACAO,a=r.ANTES||'',b=r.DEPOIS||'',c=r.CAMPO||'',de
   case 'REJEITAR_INCONSISTENCIA':return `Inconsistência rejeitada: mantido ${x(a)} (CLIF: ${esc(b||'—')})${det?` · ${esc(det)}`:''}`;
   case 'VINCULAR_DESTINO':return `Destinatário do CLIF ${esc(a)} vinculado à sigla ${x(b)}`;
   case 'EXCLUIR':return `Pedido excluído · ${esc(det)}`;
+  case 'ORDEM_ROTA':return `Ordem da rota alterada: CD → ${esc((b||'').split('|').join(' → '))} → CD`;
   case 'VIAGEM_CRIAR':return `Viagem criada${det?` (${esc(det)})`:''}`;
   case 'DESPACHAR':return 'Viagem despachada';
   case 'LIBERAR_EDICAO':return 'Edição da viagem liberada';
@@ -1035,6 +1058,33 @@ ACT.ordHist=async d=>{const dl=$('#dlg');dl.classList.add('wide');
   <div class="act"><button class="btn" id="fc">Fechar</button></div>`;$('#fc').onclick=()=>dl.close();}
  catch(e){dl.innerHTML=`<p>${esc(e.message)}</p><div class="act"><button class="btn" id="fc">Fechar</button></div>`;$('#fc').onclick=()=>dl.close();}};
 $('#dlg').addEventListener('close',()=>$('#dlg').classList.remove('wide'));
+
+
+/* ====== v8: ordem dos destinos na Torre + tema claro/escuro ====== */
+function reordBar(t){const so=stopOrder(t);if(saiuCD(t)||so.length<2)return '';
+ return `<div class="reord" data-t="${t.id}"><span class="mut">Ordem da rota · arraste um destino (ou use as setas) para mudar antes da saída do CD</span><span class="cd">CD</span>`+
+  so.map((d,i)=>`<span class="sep">→</span><span class="rchip" draggable="true" data-t="${t.id}" data-s="${esc(d)}"><b>${i+1}</b>${esc(d)}<button type="button" class="mv" data-act="mvStop" data-t="${t.id}" data-i="${i}" data-d="-1" aria-label="Levar ${esc(d)} para antes"${i?'':' disabled'}>◀</button><button type="button" class="mv" data-act="mvStop" data-t="${t.id}" data-i="${i}" data-d="1" aria-label="Levar ${esc(d)} para depois"${i<so.length-1?'':' disabled'}>▶</button></span>`).join('')+
+  `<span class="sep">→</span><span class="cd">CD</span></div>`;}
+function setOrdem(tid,list,moved){const t=S.trucks.find(t=>t.id===tid);if(!t)return;
+ if(saiuCD(t)){toast('A saída do CD já foi registrada: a ordem da rota não muda mais.');return render();}
+ const nova=list.join('|');if(nova===stopOrder(t).join('|'))return;
+ t.ordem=nova;commit();toast('Ordem da rota: CD → '+list.join(' → ')+' → CD');
+ if(moved)requestAnimationFrame(()=>{const c=[...$$(`#routes .rchip[data-t="${tid}"]`)].find(c=>c.dataset.s===moved);if(c)c.classList.add('moved');});}
+function bindReord(){$$('#routes .rchip').forEach(c=>{
+ c.ondragstart=e=>{e.dataTransfer.setData('text/plain',c.dataset.s);e.dataTransfer.effectAllowed='move';c.classList.add('drag');};
+ c.ondragend=()=>c.classList.remove('drag');
+ c.ondragover=e=>{e.preventDefault();e.dataTransfer.dropEffect='move';c.classList.add('over');};
+ c.ondragleave=()=>c.classList.remove('over');
+ c.ondrop=e=>{e.preventDefault();c.classList.remove('over');const s=e.dataTransfer.getData('text/plain'),t=S.trucks.find(t=>t.id===c.dataset.t);if(!t||!s||s===c.dataset.s)return;
+  const l=stopOrder(t),de=l.indexOf(s),para=l.indexOf(c.dataset.s);if(de<0||para<0)return;l.splice(de,1);l.splice(para,0,s);setOrdem(t.id,l,s);};});}
+ACT.mvStop=d=>{const t=S.trucks.find(t=>t.id===d.t);if(!t)return;const l=stopOrder(t),i=+d.i,j=i+(+d.d);if(j<0||j>=l.length)return;[l[i],l[j]]=[l[j],l[i]];setOrdem(t.id,l,l[j]);};
+
+function curTheme(){return document.documentElement.dataset.theme||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');}
+function paintTheme(){const d=curTheme()==='dark',tt=d?'Mudar para o tema claro':'Mudar para o tema escuro';
+ $$('.thm').forEach(b=>{b.textContent=d?'☀':'☾';b.title=tt;b.setAttribute('aria-label',tt);});}
+ACT.theme=(d,b)=>{const n=curTheme()==='dark'?'light':'dark';document.documentElement.dataset.theme=n;try{localStorage.setItem('fs.theme',n);}catch(e){}
+ paintTheme();if(b&&b.animate&&!matchMedia('(prefers-reduced-motion: reduce)').matches)b.animate([{transform:'rotate(-120deg) scale(.6)'},{transform:'none'}],{duration:420,easing:'cubic-bezier(.34,1.56,.64,1)'});};
+paintTheme();
 
 /* ====== v3: ajudantes, isca, torre, cadastros (ADM), dashboard ====== */
 function setAdm(v){ADM=!!v;sessionStorage.setItem('fs.adm',ADM?'1':'0');}
