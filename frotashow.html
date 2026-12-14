@@ -421,7 +421,7 @@ dialog.wide{width:min(760px,96vw)}
     </div>
   </div>
 </section>
-<section class="view" id="disp"><div class="bar-t"><h2>Despachados</h2><div id="dispFleet" class="legend sp"></div></div><div id="dispList"></div></section>
+<section class="view" id="disp"><div class="bar-t"><h2>Despachados</h2><div id="dispFleet" class="legend sp"></div><button class="btn alt sm" id="dispPdf" data-act="dispPdf" title="Relatório das viagens do dia para enviar no grupo">Gerar PDF das viagens</button></div><div id="dispList"></div></section>
 <section class="view" id="tower"><div class="bar-t"><h2>Torre de controle</h2></div><div id="routes"></div></section>
 <section class="view" id="cad"><div class="bar-t"><h2>Cadastros</h2></div><div class="cads" id="cads"></div></section>
 <section class="view" id="dash"><div class="bar-t"><h2>Dashboard</h2><span class="hist" id="dashSub"></span><span class="sp"></span><div class="seg" id="dashP" role="group" aria-label="Período"></div></div><div id="dashBody"></div></section>
@@ -465,7 +465,7 @@ dialog.wide{width:min(760px,96vw)}
 <script>
 const LS='frotashow.v2';
 const MACROS={GH:'--gh',CEAF:'--ceaf',CESAF:'--cesaf',CBAF:'--cbaf',JUDICIAL:'--jud',RV:'--rv',CEBUC:'--cebuc',SESA:'--sesa',OUTROS:'--outros'};
-const CATS=['Material','Medicamento','Temp. controlada','Portaria 344'];
+const CATS=['Material','Medicamento','Temp. controlada','Portaria 344','Dieta'];
 const MODELS={'Fiorino':{cap:60,w:90},'VUC':{cap:200,w:130},'Baú 3/4':{cap:400,w:170},'Toco':{cap:600,w:210}};
 const ROLES={mot:'Motoristas',aux:'Auxiliares',conf:'Conferentes',docs:'Documentação'};
 const pad=n=>String(n).padStart(2,'0');
@@ -645,7 +645,7 @@ function renderYard(){
   ${pct>1?`<div class="alert">Acima da capacidade em ${vol-c} volumes</div>`:''}
   <div class="g2"><label for="${t.id}_plate">Veículo</label><select id="${t.id}_plate" data-ch="trip" data-t="${t.id}" data-k="plate">${vs.map(v=>`<option value="${esc(v.plate)}"${v.plate===t.plate?' selected':''}>${esc(v.plate)} · ${esc(v.model)}</option>`).join('')}</select>
   ${f('Motorista','driver',C.mot,'Selecione')}${auxFields(t,f,C)}${f('Documentação','docResp',C.docs,'Selecione')}${f('Validação','valResp',C.conf.concat(C.docs),'Selecione')}</div>
-  <div class="load">${os.length?stopOrder(t).map(d=>[d,g[d]]).map(([d,l])=>`<div class="grp"><span>${esc(d)}</span><span class="mut">${l.length} ped. · ${sum(l,'vol')} vol.</span></div>`+l.map(o=>`<div class="it"><span><span class="oid">#${esc(o.id)}</span>${snow(o)}${histBtn(o.id)}${ocBtn(o)} ${o.vol} vol.${o.pct<100?` <span class="pill">${o.pct}%</span>`:''}${o.prazo==='fora'?' '+prazoTag(o):''}</span><span><select data-ch="conf" data-id="${esc(o.id)}" aria-label="Conferente do pedido ${esc(o.id)}">${opts(C.conf,o.conf,'Conferente')}</select><input type="time" class="tm-in" data-ch="confAt" data-id="${esc(o.id)}" value="${esc(o.confAt||'')}" aria-label="Hora da conferência"><button class="lnk r" data-act="rm" data-id="${esc(o.id)}">tirar</button></span></div>`).join('')).join(''):'<p class="empty">Arraste pedidos para cá</p>'}</div>
+  <div class="load">${os.length>1?`<div style="text-align:right"><button class="lnk" data-act="confAll" data-id="${t.id}">conferente em massa</button></div>`:''}${os.length?stopOrder(t).map(d=>[d,g[d]]).map(([d,l])=>`<div class="grp"><span>${esc(d)}</span><span class="mut">${l.length} ped. · ${sum(l,'vol')} vol.</span></div>`+l.map(o=>`<div class="it"><span><span class="oid">#${esc(o.id)}</span>${snow(o)}${histBtn(o.id)}${ocBtn(o)} ${o.vol} vol.${o.pct<100?` <span class="pill">${o.pct}%</span>`:''}${o.prazo==='fora'?' '+prazoTag(o):''}</span><span><select data-ch="conf" data-id="${esc(o.id)}" aria-label="Conferente do pedido ${esc(o.id)}">${opts(C.conf,o.conf,'Conferente')}</select><input type="time" class="tm-in" data-ch="confAt" data-id="${esc(o.id)}" value="${esc(o.confAt||'')}" aria-label="Hora da conferência"><button class="lnk r" data-act="rm" data-id="${esc(o.id)}">tirar</button></span></div>`).join('')).join(''):'<p class="empty">Arraste pedidos para cá</p>'}</div>
   <button class="btn alt wide" data-act="preConf" data-id="${t.id}" title="Lista dos pedidos para conferir a carga antes de despachar">🖨 Imprimir pré-conferência</button>
   <button class="btn wide" data-act="dispatch" data-id="${t.id}">Despachar viagem</button>${(t.log||[]).map(l=>`<div class="hist">↪ ${esc(l)}</div>`).join('')}</article>`;
  }).join(''):`<p class="empty panel">Nenhum veículo cadastrado. Adicione em Cadastros.</p>`;
@@ -668,7 +668,7 @@ function assign(oid,tid){const o=S.orders.find(o=>o.id===oid);if(!o)return;
 
 /* ---------- despachados ---------- */
 function renderDisp(){
- const ts=S.trucks.filter(t=>t.date===sel&&t.disp);
+ const ts=S.trucks.filter(t=>t.date===sel&&t.disp);$('#dispPdf').hidden=!ts.length;
  $('#dispFleet').innerHTML=S.fleet.map(f=>{const m=S.trucks.filter(t=>t.date===sel&&t.plate===f.plate).map(t=>status(t)[2]);
   const s=m.includes('rota')?['Em rota','no']:m.includes('wait')?['Aguardando saída','']:m.includes('mont')?['Em montagem','']:m.length?['Retornou','ok']:['Disponível','ok'];
   return `<span class="pill ${s[1]}">${esc(f.plate)} · ${esc(f.model)}: ${s[0]}</span>`;}).join('');
@@ -1127,15 +1127,26 @@ function renderRel(){if(!$('#relDe').value&&!$('#relAte').value)[$('#relDe').val
  $('#relErr').textContent=a&&b&&a>b?'A data inicial é maior que a final.':'';
  $('#relSum').innerHTML=[['Pedidos',os.length],['Dentro do prazo',n('dentro')],['Fora do prazo',n('fora')],['Sem data de criação',n('')],['Ocorrências',os.reduce((s,o)=>s+(o.oc||[]).length,0)]].map(([l,v])=>`<div class="tile" style="cursor:default"><span>${l}</span><b>${v}</b></div>`).join('');}
 $('#relF').onchange=renderRel;
-$('#relF').onsubmit=async e=>{e.preventDefault();const a=$('#relDe').value,b=$('#relAte').value,bt=$('#relBtn'),er=$('#relErr');if(a>b)return renderRel();
- bt.disabled=true;bt.textContent='Gerando…';er.textContent='';busy(1);
- try{for(let i=0;i<80&&fsBusy();i++)await sleep(150);          // espera o que ainda está sendo salvo entrar no relatório
-  const r=await fetch(`${API}/relatorio?de=${a}&ate=${b}`,{headers:{Authorization:'Bearer '+TOKEN}});
-  if(r.status===401){logout(true);return;}
+/* baixa um arquivo do servidor; antes, espera o que ainda está sendo salvo */
+async function baixar(rota,nome,bt,erro){const tx=bt.textContent;bt.disabled=true;bt.textContent='Gerando…';erro('');busy(1);
+ try{for(let i=0;i<80&&fsBusy();i++)await sleep(150);
+  const r=await fetch(API+rota,{headers:{Authorization:'Bearer '+TOKEN}});
+  if(r.status===401)return logout(true);
   if(!r.ok){const j=await r.json().catch(()=>({}));throw new Error(j.message||'Erro '+r.status+' no servidor');}
-  const u=URL.createObjectURL(await r.blob()),l=document.createElement('a');l.href=u;l.download=`frotashow_${a}_a_${b}.xlsx`;document.body.append(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),10000);toast('Relatório gerado');}
- catch(x){er.textContent=x instanceof TypeError?'Sem conexão com o servidor.':x.message;}
- finally{busy(-1);bt.disabled=false;bt.textContent='Baixar Excel';}};
+  const u=URL.createObjectURL(await r.blob()),l=document.createElement('a');l.href=u;l.download=nome;document.body.append(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),10000);toast('Arquivo gerado');}
+ catch(x){erro(x instanceof TypeError?'Sem conexão com o servidor.':x.message);}
+ finally{busy(-1);bt.disabled=false;bt.textContent=tx;}}
+$('#relF').onsubmit=e=>{e.preventDefault();const a=$('#relDe').value,b=$('#relAte').value;if(a>b)return renderRel();
+ baixar(`/relatorio?de=${a}&ate=${b}`,`frotashow_${a}_a_${b}.xlsx`,$('#relBtn'),m=>$('#relErr').textContent=m);};
+ACT.dispPdf=(d,b)=>baixar(`/viagens/pdf?data=${sel}`,`viagens_${sel}.pdf`,b,m=>{if(m)msg(m);});
+
+/* ====== v10: conferente em massa ====== */
+ACT.confAll=d=>{const t=S.trucks.find(t=>t.id===d.id),os=tripOrders(t),falta=os.filter(o=>!o.conf||!o.confAt).length;
+ form('Conferente em massa · '+t.plate,[{t:'note',l:falta?`${falta} de ${os.length} pedidos ainda sem conferente ou sem horário.`:`Os ${os.length} pedidos já têm conferente.`},
+  {k:'conf',l:'Conferente',opts:[['','Selecione'],...S.crew.conf],req:1},{k:'at',l:'Hora da conferência',t:'time',v:hm(),req:1},{k:'sub',l:'Substituir também os já preenchidos',t:'chk',v:!falta}],v=>{
+  const l=tripOrders(S.trucks.find(x=>x.id===d.id)||t).filter(o=>v.sub||!o.conf||!o.confAt);
+  if(!l.length)return 'Todos já têm conferente. Marque a opção de substituir.';
+  l.forEach(o=>{if(v.sub||!o.conf)o.conf=v.conf;if(v.sub||!o.confAt)o.confAt=v.at;});toast(`${v.conf}: ${l.length} pedido${l.length>1?'s':''} conferido${l.length>1?'s':''}`);},'Aplicar');};
 
 /* ====== v3: ajudantes, isca, torre, cadastros (ADM), dashboard ====== */
 function setAdm(v){ADM=!!v;sessionStorage.setItem('fs.adm',ADM?'1':'0');}

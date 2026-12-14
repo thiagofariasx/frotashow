@@ -12,6 +12,7 @@ Endpoints (prefixo /api/frotashow):
   GET  /painel                     pedidos + estado + inconsistências numa só chamada (o que a tela usa)
   POST /pedidos/<id>/ocorrencia    {"texto": "..."}  anota o que aconteceu com o pedido
   GET  /relatorio?de=&ate=         Excel detalhado dos pedidos agendados no período (datas AAAA-MM-DD)
+  GET  /viagens/pdf?data=          PDF das viagens despachadas no dia
   GET  /estado                     viagens, paradas, equipe, frota e unidades (compartilhados)
   POST /estado/aplicar             {"mudancas": [...]}  grava só o que mudou, com detecção de conflito
   GET  /saude                      conferência de abas e da última sincronização
@@ -35,6 +36,7 @@ from oauth2client.service_account import ServiceAccountCredentials
 
 import frotashow_core as core
 import frotashow_estado as est
+import frotashow_pdf as pdf
 import frotashow_relatorio as relatorio
 from frotashow_core import ABA_PEDIDOS, CAB_PEDIDOS
 
@@ -588,6 +590,15 @@ def gerar_relatorio(repo, de, ate):
     return relatorio.gerar(linhas, est.estado(repo)["trucks"], base, d1.isoformat(), d2.isoformat())
 
 
+def gerar_pdf_viagens(repo, data, usuario="web"):
+    d = core.parse_data(data)
+    if not d:
+        raise ValueError("Data inválida.")
+    linhas = visao(repo)
+    base = {core.norm_pedido(p.get("ID_PEDIDO")): p for p in repo.ler(ABA_PEDIDOS, CAB_PEDIDOS)}
+    return pdf.gerar(linhas, est.estado(repo)["trucks"], base, d.isoformat(), usuario)
+
+
 def visao(repo, de=None, ate=None):
     pedidos, clif, resumo, _ = carregar(repo)
     linhas = core.montar_visao(pedidos, clif, resumo, _ocorrencias(repo))
@@ -1031,6 +1042,20 @@ def rota_relatorio():
                          mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
     except ValueError as e:
         return _erro(e, 400)
+    except Exception as e:
+        return _erro(e)
+
+
+@bp.get("/viagens/pdf")
+def rota_viagens_pdf():
+    try:
+        data = request.args.get("data")
+        return send_file(gerar_pdf_viagens(get_repo(), data, _usuario()), as_attachment=True,
+                         download_name=f"viagens_{data}.pdf", mimetype="application/pdf")
+    except ValueError as e:
+        return _erro(e, 400)
+    except LookupError as e:
+        return _erro(e, 404)
     except Exception as e:
         return _erro(e)
 

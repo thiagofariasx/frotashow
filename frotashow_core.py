@@ -171,7 +171,7 @@ def macro_do_projeto(projeto):
 CAMPOS_COLAGEM = ["ID_PEDIDO", "DATA_EXPEDICAO", "DESTINO", "PEDIDO_SECUNDARIO", "CATEGORIA", "MACRO_PROJETO", "OBS"]
 
 
-CATEGORIAS_CONHECIDAS = ["Material", "Medicamento", "Temp. controlada", "Portaria 344"]
+CATEGORIAS_CONHECIDAS = ["Material", "Medicamento", "Temp. controlada", "Portaria 344", "Dieta"]
 
 
 def categoria_canonica(txt):
