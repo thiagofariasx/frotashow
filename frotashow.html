@@ -319,6 +319,11 @@ nav button.on kbd{border-color:#0b4f9655}
 /* ===== v3 ===== */
 nav button[hidden],dialog [hidden]{display:none!important}
 .hbtn{display:inline-grid;place-items:center;width:24px;height:24px;margin-left:4px;border:0;border-radius:6px;background:transparent;color:var(--mut);cursor:pointer;vertical-align:middle;opacity:.7;transition:opacity var(--t),background var(--t),color var(--t)}
+.ocbtn{display:inline-flex;width:auto;min-width:24px;padding:0 4px;margin-left:0;align-items:center;justify-content:center;gap:2px;font:700 11px/1 Figtree,sans-serif}
+.ocbtn.on{opacity:1;color:var(--warnink);background:var(--warn)}
+.pz{font-size:11px;font-weight:600;white-space:nowrap;cursor:help;color:var(--mut)}.pz.no{color:var(--red)}
+.oclist{list-style:none;margin:8px 0 12px;padding:0;max-height:30vh;overflow:auto}.oclist li{padding:7px 0;border-top:1px solid var(--line);white-space:pre-wrap;overflow-wrap:anywhere}.oclist small{display:block;color:var(--mut)}
+.rel-f{display:flex;flex-wrap:wrap;gap:12px;align-items:end}.rel-f label{display:grid;gap:4px;font-size:13px;color:var(--mut)}.rel-f input{min-height:36px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:var(--surf2);color:var(--ink);font:inherit}.rel-f .btn{min-height:36px}
 .hbtn:hover,.hbtn:focus-visible{opacity:1;background:var(--line);color:var(--ink)}
 dialog.wide{width:min(760px,96vw)}
 .tl{list-style:none;margin:12px 0 0;padding:0 0 0 14px;border-left:2px solid var(--line);max-height:60vh;overflow:auto}
@@ -381,6 +386,7 @@ dialog.wide{width:min(760px,96vw)}
     <button data-act="nav" data-v="dash" aria-keyshortcuts="5">Dashboard <kbd aria-hidden="true" title="Atalho: tecla 5">5</kbd></button>
     <button data-act="nav" data-v="inc" aria-keyshortcuts="6">Inconsistências <span class="cnt" id="cInc"></span> <kbd aria-hidden="true" title="Atalho: tecla 6">6</kbd></button>
     <button data-act="nav" data-v="cad" aria-keyshortcuts="7" hidden>Cadastros <kbd aria-hidden="true" title="Atalho: tecla 7">7</kbd></button>
+    <button data-act="nav" data-v="rel" aria-keyshortcuts="8">Relatórios <kbd aria-hidden="true" title="Atalho: tecla 8">8</kbd></button>
   </nav>
   <span id="savest" role="status" aria-live="polite"></span><button type="button" class="thm" data-act="theme"></button><span id="who"></span>
 </div></header>
@@ -420,6 +426,11 @@ dialog.wide{width:min(760px,96vw)}
 <section class="view" id="cad"><div class="bar-t"><h2>Cadastros</h2></div><div class="cads" id="cads"></div></section>
 <section class="view" id="dash"><div class="bar-t"><h2>Dashboard</h2><span class="hist" id="dashSub"></span><span class="sp"></span><div class="seg" id="dashP" role="group" aria-label="Período"></div></div><div id="dashBody"></div></section>
 <section class="view" id="inc"><div class="bar-t"><h2>Inconsistências com o CLIF</h2><span class="sp"></span><span class="hist" id="incSub"></span><button class="btn alt sm" data-act="incRefresh">Conferir agora</button></div><div id="incBody"></div></section>
+<section class="view" id="rel"><div class="bar-t"><h2>Relatórios</h2></div><div class="panel">
+ <h3>Pedidos por período</h3><p class="hist">Excel com uma linha por pedido agendado no período: criação, prazo, CLIF, valor, veículo, equipe, horários da rota, iscas, reagendamentos e ocorrências.</p>
+ <form id="relF"><div class="rel-f"><label>De<input type="date" id="relDe" required></label><label>Até<input type="date" id="relAte" required></label>
+ <button type="button" class="btn alt sm" data-act="relP" data-p="dia">Hoje</button><button type="button" class="btn alt sm" data-act="relP" data-p="semana">Esta semana</button><button type="button" class="btn alt sm" data-act="relP" data-p="mes">Este mês</button><button type="button" class="btn alt sm" data-act="relP" data-p="ant">Mês passado</button></div>
+ <div class="dash-tiles" id="relSum" style="margin:16px 0"></div><p class="no" id="relErr" role="alert"></p><button class="btn" id="relBtn">Baixar Excel</button></form></div></section>
 </main>
 <section id="print"></section>
 <dialog id="dlg"></dialog>
@@ -574,7 +585,7 @@ function renderCal(){
  Object.keys(MACROS).map(m=>{const l=os.filter(o=>o.macro===m);if(!l.length)return'';
   return `<tr class="grp" style="--c:${col(m)}"><td colspan="7">${m} · ${new Set(l.map(o=>o.dest)).size} unidades · ${l.length} pedidos · ${sum(l,'vol')} vol.</td></tr>`+
   l.map(o=>{const t=S.trucks.find(t=>t.id===o.truck),w=o.st==='Aguardando CLIF';
-   return `<tr><td class="nw"><span class="oid">#${esc(o.id)}</span>${snow(o)}${histBtn(o.id)}<br><small>${esc(o.cat)}${o.sec?' · '+esc(o.sec):''}</small></td><td><b>${esc(o.dest)}</b>${incMark(o)}${o.crit?' <span class="pill">⚠ crítico</span>':''}${critNote(o)}</td><td class="nw">${w?'—':`<b>${o.vol}</b> vol.<br><small>${brl(o.val)}</small>`}</td><td><span class="pill ${o.pct>=100?'ok':w?'nt':''}">${w?'aguardando CLIF':o.pct+'% · '+esc(o.st)}</span></td>
+   return `<tr><td class="nw"><span class="oid">#${esc(o.id)}</span>${snow(o)}${histBtn(o.id)}${ocBtn(o)}<br><small>${esc(o.cat)}${o.sec?' · '+esc(o.sec):''}</small>${o.prazo?'<br>'+prazoTag(o):''}</td><td><b>${esc(o.dest)}</b>${incMark(o)}${o.crit?' <span class="pill">⚠ crítico</span>':''}${critNote(o)}</td><td class="nw">${w?'—':`<b>${o.vol}</b> vol.<br><small>${brl(o.val)}</small>`}</td><td><span class="pill ${o.pct>=100?'ok':w?'nt':''}">${w?'aguardando CLIF':o.pct+'% · '+esc(o.st)}</span></td>
    <td>${t?`<b>${esc(t.plate)}</b><br><small>${esc(t.driver)}</small><br><span class="pill ${status(t)[1]}">${ST_ICO[status(t)[2]]} ${status(t)[0]}</span>`:'<span class="pill no">sem carro</span>'}</td><td>${o.conf?`<span class="ok">${esc(o.conf)}</span><br><small>${esc(o.confAt||'')}</small>`:'—'}</td>
    <td><div class="acts"><button class="btn alt sm" data-act="resched" data-id="${esc(o.id)}">Reagendar</button><button class="btn dng sm" data-act="delOrder" data-id="${esc(o.id)}" title="Excluir pedido" aria-label="Excluir pedido ${esc(o.id)}">✕</button></div>${(o.hist||[]).map(h=>`<div class="hist">↪ ${esc(h)}</div>`).join('')}</td></tr>`;}).join('');}).join('')+'</tbody></table>'
  :`<p class="empty">Nenhuma entrega agendada para ${fmtL(sel)}.</p>`;
@@ -606,10 +617,10 @@ function renderYard(){
  $('#filters').innerHTML=['Todos',...Object.keys(MACROS),'Críticos'].map(f=>`<button class="chip${f===filter?' on':''}" data-act="filter" data-f="${f}">${f}</button>`).join('');
  const tg=ts.map(t=>`<option value="${t.id}">${esc(t.plate)}${t.driver?' · '+esc(t.driver):''}</option>`).join('')+fr.map(f=>`<option value="new:${esc(f.plate)}">${esc(f.plate)} · ${esc(f.model)} (disponível)</option>`).join('');
  $('#dock').innerHTML=list.length?list.map(o=>`<div class="card${o.crit?' crit':''}" draggable="true" data-id="${esc(o.id)}" style="--c:${col(o.macro)}">
-  <div class="t"><span class="oid">#${esc(o.id)}${snow(o)}${histBtn(o.id)}</span><span>${o.st==='Aguardando CLIF'?'—':o.vol+' vol.'}</span></div>
+  <div class="t"><span class="oid">#${esc(o.id)}${snow(o)}${histBtn(o.id)}${ocBtn(o)}</span><span>${o.st==='Aguardando CLIF'?'—':o.vol+' vol.'}</span></div>
   <div class="t"><span>${esc(o.dest)}${incMark(o)}</span></div>
   <div class="m"><span>${esc(o.macro)} · ${esc(o.cat)}</span><span>${brl(o.val)}</span></div>
-  <div class="m">${o.crit?'<span class="pill">⚠ crítico</span>':''}<span class="pill ${o.pct>=100?'ok':'nt'}">${o.st==='Aguardando CLIF'?'aguardando CLIF':'separação '+o.pct+'% · '+esc(o.st)}</span></div>
+  <div class="m">${o.crit?'<span class="pill">⚠ crítico</span>':''}<span class="pill ${o.pct>=100?'ok':'nt'}">${o.st==='Aguardando CLIF'?'aguardando CLIF':'separação '+o.pct+'% · '+esc(o.st)}</span> ${prazoTag(o)}</div>
   ${tg?`<select data-ch="assign" data-id="${esc(o.id)}" aria-label="Colocar pedido ${esc(o.id)} em um carro"><option value="">Colocar em…</option>${tg}</select>`:''}</div>`).join('')
   :`<p class="empty">${free.length?'Nenhum pedido com esse filtro.':dayOrders(sel).length?'Todos os pedidos deste dia já têm carro. ✓':'Sem pedidos neste dia.'}</p>`;
  $('#yinfo').textContent=`${fr.length} disponíveis · ${ts.length} em montagem · ${nr} em rota`;
@@ -634,7 +645,7 @@ function renderYard(){
   ${pct>1?`<div class="alert">Acima da capacidade em ${vol-c} volumes</div>`:''}
   <div class="g2"><label for="${t.id}_plate">Veículo</label><select id="${t.id}_plate" data-ch="trip" data-t="${t.id}" data-k="plate">${vs.map(v=>`<option value="${esc(v.plate)}"${v.plate===t.plate?' selected':''}>${esc(v.plate)} · ${esc(v.model)}</option>`).join('')}</select>
   ${f('Motorista','driver',C.mot,'Selecione')}${auxFields(t,f,C)}${f('Documentação','docResp',C.docs,'Selecione')}${f('Validação','valResp',C.conf.concat(C.docs),'Selecione')}</div>
-  <div class="load">${os.length?stopOrder(t).map(d=>[d,g[d]]).map(([d,l])=>`<div class="grp"><span>${esc(d)}</span><span class="mut">${l.length} ped. · ${sum(l,'vol')} vol.</span></div>`+l.map(o=>`<div class="it"><span><span class="oid">#${esc(o.id)}</span>${snow(o)}${histBtn(o.id)} ${o.vol} vol.${o.pct<100?` <span class="pill">${o.pct}%</span>`:''}</span><span><select data-ch="conf" data-id="${esc(o.id)}" aria-label="Conferente do pedido ${esc(o.id)}">${opts(C.conf,o.conf,'Conferente')}</select><input type="time" class="tm-in" data-ch="confAt" data-id="${esc(o.id)}" value="${esc(o.confAt||'')}" aria-label="Hora da conferência"><button class="lnk r" data-act="rm" data-id="${esc(o.id)}">tirar</button></span></div>`).join('')).join(''):'<p class="empty">Arraste pedidos para cá</p>'}</div>
+  <div class="load">${os.length?stopOrder(t).map(d=>[d,g[d]]).map(([d,l])=>`<div class="grp"><span>${esc(d)}</span><span class="mut">${l.length} ped. · ${sum(l,'vol')} vol.</span></div>`+l.map(o=>`<div class="it"><span><span class="oid">#${esc(o.id)}</span>${snow(o)}${histBtn(o.id)}${ocBtn(o)} ${o.vol} vol.${o.pct<100?` <span class="pill">${o.pct}%</span>`:''}${o.prazo==='fora'?' '+prazoTag(o):''}</span><span><select data-ch="conf" data-id="${esc(o.id)}" aria-label="Conferente do pedido ${esc(o.id)}">${opts(C.conf,o.conf,'Conferente')}</select><input type="time" class="tm-in" data-ch="confAt" data-id="${esc(o.id)}" value="${esc(o.confAt||'')}" aria-label="Hora da conferência"><button class="lnk r" data-act="rm" data-id="${esc(o.id)}">tirar</button></span></div>`).join('')).join(''):'<p class="empty">Arraste pedidos para cá</p>'}</div>
   <button class="btn alt wide" data-act="preConf" data-id="${t.id}" title="Lista dos pedidos para conferir a carga antes de despachar">🖨 Imprimir pré-conferência</button>
   <button class="btn wide" data-act="dispatch" data-id="${t.id}">Despachar viagem</button>${(t.log||[]).map(l=>`<div class="hist">↪ ${esc(l)}</div>`).join('')}</article>`;
  }).join(''):`<p class="empty panel">Nenhum veículo cadastrado. Adicione em Cadastros.</p>`;
@@ -664,7 +675,7 @@ function renderDisp(){
  $('#dispList').innerHTML=ts.length?ts.map(t=>{const os=tripOrders(t),st=status(t);
   return `<article class="panel route"><div class="rh"><span class="plate">${esc(t.plate)}</span><h3>${esc(t.model)}</h3><span class="pill ${st[1]}">${st[0]}</span><small>despachada ${esc(t.dispAt)}</small><span style="margin-left:auto"></span><button class="btn alt sm" data-act="print" data-id="${t.id}">Imprimir romaneio</button>${ADM?`<button class="btn alt sm" data-act="unlock" data-id="${t.id}">Liberar edição</button>`:''}</div>
   <p style="margin:10px 0">Motorista <b>${esc(t.driver)}</b> · Ajudantes <b>${esc(auxOf(t).join(', ')||'—')}</b> · Isca <b>${t.isca==='SIM'?esc(t.iscas||'sim'):t.isca==='NAO'?'não':'—'}</b> · Documentação <b>${esc(t.docResp)}</b> · Validação <b>${esc(t.valResp)}</b> · <b>${sum(os,'vol')} vol.</b> · <b>${brl(sum(os,'val'))}</b></p>
-  <div class="tw"><table class="tbl"><thead><tr><th>Pedido</th><th>Destino</th><th>Categoria</th><th>Vol.</th><th>Valor</th><th>Conferente</th><th>Hora</th></tr></thead><tbody>${os.map(o=>`<tr><td class="nw"><span class="oid">#${esc(o.id)}</span>${snow(o)}${histBtn(o.id)}</td><td>${esc(o.dest)}${o.crit?' <span class="pill">⚠</span>':''}</td><td>${esc(o.cat)}</td><td>${o.vol}</td><td>${brl(o.val)}</td><td>${esc(o.conf)}</td><td>${esc(o.confAt)}</td></tr>`).join('')}</tbody></table></div>${(t.log||[]).map(l=>`<div class="hist">↪ ${esc(l)}</div>`).join('')}</article>`;}).join('')
+  <div class="tw"><table class="tbl"><thead><tr><th>Pedido</th><th>Destino</th><th>Categoria</th><th>Vol.</th><th>Valor</th><th>Conferente</th><th>Hora</th></tr></thead><tbody>${os.map(o=>`<tr><td class="nw"><span class="oid">#${esc(o.id)}</span>${snow(o)}${histBtn(o.id)}${ocBtn(o)}${o.prazo?'<br>'+prazoTag(o):''}</td><td>${esc(o.dest)}${o.crit?' <span class="pill">⚠</span>':''}</td><td>${esc(o.cat)}</td><td>${o.vol}</td><td>${brl(o.val)}</td><td>${esc(o.conf)}</td><td>${esc(o.confAt)}</td></tr>`).join('')}</tbody></table></div>${(t.log||[]).map(l=>`<div class="hist">↪ ${esc(l)}</div>`).join('')}</article>`;}).join('')
   :`<p class="empty panel">Nenhum caminhão despachado em ${fmtL(sel)}.</p>`;
 }
 
@@ -904,7 +915,7 @@ function applyServer(jp,je,ji){
   return {id:String(p.id),sec:p.secundario||'',date:p.data,dest:p.destino,cat:p.categoria||'Material',macro:macroOf(p.macro),
    st:fora?'Aguardando CLIF':(p.status||'Aguardando CLIF'),pct:fora||p.pct_separacao==null?0:Math.round(p.pct_separacao),
    vol:p.volume||0,val:p.valor||0,crit:!!p.critico,motivo:p.motivo_critico||'',
-   truck:p.viagem||null,conf:p.conferente||'',confAt:p.conferido_em||'',hist:p.historico||[]};});
+   truck:p.viagem||null,conf:p.conferente||'',confAt:p.conferido_em||'',hist:p.historico||[],criado:p.criado||'',limite:p.limite_criacao||'',prazo:p.prazo||'',oc:p.ocorrencias||[]};});
  S.trucks=je.trucks.map(t=>({...t,stops:t.stops||{}}));
  S.crew=fsClone(je.crew);S.fleet=fsClone(je.fleet);S.units=[...je.units];DELMOT={};
  const sl=fsSlices();
@@ -1038,6 +1049,7 @@ function histTxt(r){const A=r.ACAO,a=r.ANTES||'',b=r.DEPOIS||'',c=r.CAMPO||'',de
   case 'REJEITAR_INCONSISTENCIA':return `Inconsistência rejeitada: mantido ${x(a)} (CLIF: ${esc(b||'—')})${det?` · ${esc(det)}`:''}`;
   case 'VINCULAR_DESTINO':return `Destinatário do CLIF ${esc(a)} vinculado à sigla ${x(b)}`;
   case 'EXCLUIR':return `Pedido excluído · ${esc(det)}`;
+  case 'OCORRENCIA':return `⚠ Ocorrência: ${esc(det)}`;
   case 'ORDEM_ROTA':return `Ordem da rota alterada: CD → ${esc((b||'').split('|').join(' → '))} → CD`;
   case 'VIAGEM_CRIAR':return `Viagem criada${det?` (${esc(det)})`:''}`;
   case 'DESPACHAR':return 'Viagem despachada';
@@ -1085,6 +1097,45 @@ function paintTheme(){const d=curTheme()==='dark',tt=d?'Mudar para o tema claro'
 ACT.theme=(d,b)=>{const n=curTheme()==='dark'?'light':'dark';document.documentElement.dataset.theme=n;try{localStorage.setItem('fs.theme',n);}catch(e){}
  paintTheme();if(b&&b.animate&&!matchMedia('(prefers-reduced-motion: reduce)').matches)b.animate([{transform:'rotate(-120deg) scale(.6)'},{transform:'none'}],{duration:420,easing:'cubic-bezier(.34,1.56,.64,1)'});};
 paintTheme();
+
+/* ====== v9: ocorrências, prazo de criação e relatórios ====== */
+function ocBtn(o){const n=(o.oc||[]).length,l=n?`${n} ocorrência${n>1?'s':''} no pedido #${o.id}`:`Registrar ocorrência no pedido #${o.id}`;
+ return `<button class="hbtn ocbtn${n?' on':''}" data-act="occ" data-id="${esc(o.id)}" title="${esc(l)}" aria-label="${esc(l)}">⚠${n||''}</button>`;}
+const fmtCri=s=>`${fmtL(s.slice(0,10))} ${s.slice(11,16)}`;
+function prazoTag(o){if(!o.prazo)return '';const ok=o.prazo==='dentro';
+ return `<span class="pz ${ok?'':'no'}" title="Criado em ${fmtCri(o.criado)} · limite ${fmtL(o.limite)} (${o.crit?'crítico, 24h úteis':'normal, 72h úteis'})">${ok?'✓ no prazo':'✕ fora do prazo'}</span>`;}
+ACT.occ=d=>{const o=S.orders.find(o=>o.id===d.id);if(!o)return;const dl=$('#dlg');
+ dl.innerHTML=`<form id="of"><h3>Ocorrência · pedido #${esc(o.id)}</h3>${(o.oc||[]).length?`<ul class="oclist">${o.oc.slice().reverse().map(x=>`<li><small>${esc(x.quando)} · ${esc(x.usuario)}</small>${esc(x.texto)}</li>`).join('')}</ul>`:''}
+  <label for="otxt">O que aconteceu?</label><textarea id="otxt" rows="4" maxlength="2000" required></textarea><p class="no" id="oerr" role="alert"></p>
+  <div class="act"><button type="button" class="btn alt" id="fc">Cancelar</button><button class="btn" id="obtn">Salvar</button></div></form>`;
+ dl.showModal();$('#otxt').focus();$('#fc').onclick=()=>dl.close();
+ $('#of').onsubmit=async e=>{e.preventDefault();const b=$('#obtn'),er=$('#oerr'),f=$('#of'),txt=$('#otxt').value.trim();if(!txt){er.textContent='Escreva o que aconteceu.';return;}
+  b.disabled=true;b.textContent='Salvando…';er.textContent='';
+  try{const j=await api(`${API}/pedidos/${encodeURIComponent(o.id)}/ocorrencia`,{method:'POST',body:{texto:txt}});
+   const a=S.orders.find(x=>x.id===o.id);if(a&&!(a.oc||[]).some(x=>x.quando===j.ocorrencia.quando&&x.texto===txt))a.oc=[...(a.oc||[]),j.ocorrencia];
+   if($('#of')===f)dl.close();render();toast('Ocorrência registrada');}
+  catch(x){er.textContent=x.message;b.disabled=false;b.textContent='Salvar';}};};
+
+function relPeriodo(p){const h=dt(TODAY),y=h.getFullYear(),m=h.getMonth(),i=new Date(h),f=new Date(h);
+ if(p==='semana'){i.setDate(h.getDate()-(h.getDay()+6)%7);f.setTime(i.getTime());f.setDate(i.getDate()+6);}
+ if(p==='mes')return [iso(new Date(y,m,1)),iso(new Date(y,m+1,0))];
+ if(p==='ant')return [iso(new Date(y,m-1,1)),iso(new Date(y,m,0))];
+ return [iso(i),iso(f)];}
+ACT.relP=d=>{[$('#relDe').value,$('#relAte').value]=relPeriodo(d.p);renderRel();};
+function renderRel(){if(!$('#relDe').value&&!$('#relAte').value)[$('#relDe').value,$('#relAte').value]=relPeriodo('mes');
+ const a=$('#relDe').value,b=$('#relAte').value,os=S.orders.filter(o=>o.date>=a&&o.date<=b),n=k=>os.filter(o=>(o.prazo||'')===k).length;
+ $('#relErr').textContent=a&&b&&a>b?'A data inicial é maior que a final.':'';
+ $('#relSum').innerHTML=[['Pedidos',os.length],['Dentro do prazo',n('dentro')],['Fora do prazo',n('fora')],['Sem data de criação',n('')],['Ocorrências',os.reduce((s,o)=>s+(o.oc||[]).length,0)]].map(([l,v])=>`<div class="tile" style="cursor:default"><span>${l}</span><b>${v}</b></div>`).join('');}
+$('#relF').onchange=renderRel;
+$('#relF').onsubmit=async e=>{e.preventDefault();const a=$('#relDe').value,b=$('#relAte').value,bt=$('#relBtn'),er=$('#relErr');if(a>b)return renderRel();
+ bt.disabled=true;bt.textContent='Gerando…';er.textContent='';busy(1);
+ try{for(let i=0;i<80&&fsBusy();i++)await sleep(150);          // espera o que ainda está sendo salvo entrar no relatório
+  const r=await fetch(`${API}/relatorio?de=${a}&ate=${b}`,{headers:{Authorization:'Bearer '+TOKEN}});
+  if(r.status===401){logout(true);return;}
+  if(!r.ok){const j=await r.json().catch(()=>({}));throw new Error(j.message||'Erro '+r.status+' no servidor');}
+  const u=URL.createObjectURL(await r.blob()),l=document.createElement('a');l.href=u;l.download=`frotashow_${a}_a_${b}.xlsx`;document.body.append(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),10000);toast('Relatório gerado');}
+ catch(x){er.textContent=x instanceof TypeError?'Sem conexão com o servidor.':x.message;}
+ finally{busy(-1);bt.disabled=false;bt.textContent='Baixar Excel';}};
 
 /* ====== v3: ajudantes, isca, torre, cadastros (ADM), dashboard ====== */
 function setAdm(v){ADM=!!v;sessionStorage.setItem('fs.adm',ADM?'1':'0');}
@@ -1196,7 +1247,7 @@ function renderDash(){const el=$('#dashBody');if(!el)return;
  </div>
  ${macros.length?`<div class="panel" style="margin-bottom:16px"><h3>Por macro-projeto</h3><div class="tw"><table class="tbl" style="margin-top:8px"><thead><tr><th>Macro</th><th>Pedidos</th><th>Volumes</th><th>Valor</th><th>Na doca</th><th>Em rota</th><th>Entregues</th></tr></thead><tbody>${macros.map(([m,l])=>`<tr><td><i class="dot" style="background:${col(m)}"></i><b>${m}</b></td><td>${l.length}</td><td>${sum(l,'vol')}</td><td>${brl(sum(l,'val'))}</td><td>${l.filter(o=>['clif','pick','exp'].includes(etapa(o))).length}</td><td>${l.filter(o=>etapa(o)==='rota').length}</td><td>${l.filter(o=>etapa(o)==='fim').length}</td></tr>`).join('')}</tbody></table></div></div>`:''}
  ${DASHK&&!DASHK.startsWith('v:')?`<div class="panel"><div class="rh"><h3>Pedidos · ${esc(DASHK==='todos'?'todos':DASHK==='frio'?'temperatura controlada':DASHK==='crit'?'críticos':DASHK==='doca'?'na doca':DASHK.startsWith('clif:')?DASHK.slice(5):(ETAPAS.find(e=>e[0]===DASHK)||[0,DASHK])[1])} <small>(${lista.length})</small></h3><button class="lnk" style="margin-left:auto" data-act="dashK" data-k="">fechar</button></div>
-  <div class="tw"><table class="tbl" style="margin-top:8px"><thead><tr><th>Pedido</th><th>Data</th><th>Destino</th><th>Macro</th><th>Vol.</th><th>CLIF</th><th>Veículo</th></tr></thead><tbody>${lista.map(o=>{const t=o.truck&&S.trucks.find(t=>t.id===o.truck);return `<tr><td class="nw"><span class="oid">#${esc(o.id)}</span>${snow(o)}${histBtn(o.id)}${o.crit?' <span class="pill">⚠</span>':''}</td><td class="nw">${fmtL(o.date)}</td><td>${esc(o.dest)}</td><td>${esc(o.macro)}</td><td>${o.vol}</td><td><small>${esc(o.st)} · ${o.pct}%</small></td><td>${t?`<b>${esc(t.plate)}</b> <span class="pill ${status(t)[1]}">${status(t)[0]}</span>`:'<span class="mut">—</span>'}</td></tr>`;}).join('')||'<tr><td colspan="7" class="mut">Nenhum pedido.</td></tr>'}</tbody></table></div></div>`:''}`;}
+  <div class="tw"><table class="tbl" style="margin-top:8px"><thead><tr><th>Pedido</th><th>Data</th><th>Destino</th><th>Macro</th><th>Vol.</th><th>CLIF</th><th>Veículo</th></tr></thead><tbody>${lista.map(o=>{const t=o.truck&&S.trucks.find(t=>t.id===o.truck);return `<tr><td class="nw"><span class="oid">#${esc(o.id)}</span>${snow(o)}${histBtn(o.id)}${ocBtn(o)}${o.crit?' <span class="pill">⚠</span>':''}${o.prazo?'<br>'+prazoTag(o):''}</td><td class="nw">${fmtL(o.date)}</td><td>${esc(o.dest)}</td><td>${esc(o.macro)}</td><td>${o.vol}</td><td><small>${esc(o.st)} · ${o.pct}%</small></td><td>${t?`<b>${esc(t.plate)}</b> <span class="pill ${status(t)[1]}">${status(t)[0]}</span>`:'<span class="mut">—</span>'}</td></tr>`;}).join('')||'<tr><td colspan="7" class="mut">Nenhum pedido.</td></tr>'}</tbody></table></div></div>`:''}`;}
 ACT.dashP=d=>{DASHP=d.p;renderDash();};
 ACT.dashK=d=>{DASHK=DASHK===d.k?'':d.k;renderDash();};
 
@@ -1208,15 +1259,15 @@ async function boot(){
  clearInterval(poll);poll=setInterval(()=>{if(document.hidden||syncing||$('#dlg').open||!TOKEN)return;if(pollPause>0){pollPause--;return;}refreshAll();},20000);}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&TOKEN&&BASE)refreshAll();});   // voltou para a aba: atualiza na hora
 const _render=render;render=function(){const nc=$('[data-act=nav][data-v=cad]');if(nc)nc.hidden=!ADM;if(view==='cad'&&!ADM)view='cal';const prev=[...$$('.kpi b')].map(b=>b.textContent),cnt=[...$$('.cnt')].map(c=>c.textContent);
- _render();renderInc();renderDash();
+ _render();renderInc();renderDash();renderRel();
  $$('.kpi').forEach((k,i)=>{if(prev[i]!==undefined&&prev[i]!==k.querySelector('b').textContent){k.classList.add('bump');setTimeout(()=>k.classList.remove('bump'),500);}});
  $$('.cnt').forEach((c,i)=>{if(cnt[i]!==undefined&&cnt[i]!==c.textContent&&c.textContent){c.classList.remove('bump');void c.offsetWidth;c.classList.add('bump');}});};
 /* atalhos (frequência de uso): 1–6 trocam de aba, ←/→ mudam o dia, H volta para hoje */
 document.addEventListener('keydown',e=>{
  if(e.ctrlKey||e.metaKey||e.altKey||!$('#login').hidden||$('#dlg').open)return;
  const tg=e.target;if(tg&&(/^(INPUT|TEXTAREA|SELECT)$/.test(tg.tagName)||tg.isContentEditable))return;
- const V=['cal','yard','disp','tower','dash','inc','cad'],n=+e.key;
- if(n>=1&&n<=(ADM?7:6)){view=V[n-1];render();window.scrollTo(0,0);e.preventDefault();}
+ const V=['cal','yard','disp','tower','dash','inc','cad','rel'],n=+e.key;
+ if(n>=1&&n<=8&&(n!==7||ADM)){view=V[n-1];render();window.scrollTo(0,0);e.preventDefault();}
  else if(e.key==='ArrowLeft'||e.key==='ArrowRight'){const d=dt(sel);d.setDate(d.getDate()+(e.key==='ArrowLeft'?-1:1));setSel(iso(d));e.preventDefault();}
  else if(e.key==='h'||e.key==='H'){setSel(TODAY);}});
 render();

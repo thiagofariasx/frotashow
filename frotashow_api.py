@@ -10,6 +10,8 @@ Endpoints (prefixo /api/frotashow):
   POST /pedidos/<id>/reagendar     {"data": "2026-12-10", "motivo": "..."}
   POST /pedidos/<id>/excluir       remove o pedido da base
   GET  /painel                     pedidos + estado + inconsistências numa só chamada (o que a tela usa)
+  POST /pedidos/<id>/ocorrencia    {"texto": "..."}  anota o que aconteceu com o pedido
+  GET  /relatorio?de=&ate=         Excel detalhado dos pedidos agendados no período (datas AAAA-MM-DD)
   GET  /estado                     viagens, paradas, equipe, frota e unidades (compartilhados)
   POST /estado/aplicar             {"mudancas": [...]}  grava só o que mudou, com detecção de conflito
   GET  /saude                      conferência de abas e da última sincronização
@@ -26,14 +28,20 @@ import time
 from datetime import datetime
 
 import gspread
-from flask import Blueprint, jsonify, request
+from flask import Blueprint, jsonify, request, send_file
 from gspread.utils import rowcol_to_a1
 from itsdangerous import BadSignature, SignatureExpired, URLSafeTimedSerializer
 from oauth2client.service_account import ServiceAccountCredentials
 
 import frotashow_core as core
 import frotashow_estado as est
+import frotashow_relatorio as relatorio
 from frotashow_core import ABA_PEDIDOS, CAB_PEDIDOS
+
+# O Render roda em UTC: sem isto, auditoria e ocorrências saem 3h adiantadas. (tzset não existe no Windows)
+os.environ.setdefault("TZ", "<-03>3")
+if hasattr(time, "tzset"):
+    time.tzset()
 
 PLANILHA_URL = os.environ.get(
     "FROTASHOW_PLANILHA_URL",
@@ -50,7 +58,7 @@ PERFIS_ADM = {"ADM", "ADMIN", "ADMINISTRADOR"}
 CAB_AUDIT = ["DATA_HORA", "USUARIO", "ACAO", "PEDIDO", "CAMPO", "ANTES", "DEPOIS", "DETALHE"]
 COLUNAS_EXTRAS_PEDIDOS = est.COLUNAS_EXTRAS_PEDIDOS
 
-TTL_CACHE = {ABA_PEDIDOS: 20, ABA_USUARIOS: 90, est.ABA_VIAGENS: 15, est.ABA_PARADAS: 15, est.ABA_EQUIPE: 90, est.ABA_UNIDADES: 90}      # segundos; as demais abas só mudam quando o robô sincroniza
+TTL_CACHE = {ABA_PEDIDOS: 20, est.ABA_OCORRENCIAS: 20, ABA_USUARIOS: 90, est.ABA_VIAGENS: 15, est.ABA_PARADAS: 15, est.ABA_EQUIPE: 90, est.ABA_UNIDADES: 90}      # segundos; as demais abas só mudam quando o robô sincroniza
 TTL_PADRAO = 60
 TTL_CABECALHO = 300                 # cabeçalho (linha 1) guardado para gravar sem reler a aba
 ESPERAS_COTA = (2, 4, 8)            # segundos entre novas tentativas quando o Google responde 429 (cota)
@@ -544,9 +552,45 @@ def excluir(repo, pid, usuario="web", motivo=""):
     return {"pedido": pid}
 
 
+def ocorrencia(repo, pid, texto, usuario="web"):
+    texto = str(texto or "").strip()
+    if not texto:
+        raise ValueError("Escreva o que aconteceu.")
+    if len(texto) > 2000:
+        raise ValueError("Texto muito longo: use até 2.000 caracteres.")
+    est.garantir_estrutura(repo)
+    with _ESCRITA:
+        if not any(core.norm_pedido(p.get("ID_PEDIDO")) == pid for p in repo.ler(ABA_PEDIDOS, CAB_PEDIDOS)):
+            raise LookupError("Pedido não encontrado na base.")
+        agora = datetime.now().strftime("%d/%m/%Y %H:%M:%S")
+        repo.append_linhas(est.ABA_OCORRENCIAS, est.CAB_OCORRENCIAS,
+                           [{"DATA_HORA": agora, "USUARIO": usuario, "PEDIDO": pid, "OCORRENCIA": texto}])
+    repo.auditar_async(ABA_AUDIT, CAB_AUDIT, [_auditar(repo, usuario, "OCORRENCIA", pid, "", "", "", texto)])
+    return {"ocorrencia": {"quando": agora, "usuario": usuario, "texto": texto}}
+
+
+def _ocorrencias(repo):
+    idx = {}
+    for r in repo.ler(est.ABA_OCORRENCIAS, est.CAB_OCORRENCIAS):
+        idx.setdefault(core.norm_pedido(r.get("PEDIDO")), []).append(
+            {"quando": str(r.get("DATA_HORA", "")), "usuario": str(r.get("USUARIO", "")), "texto": str(r.get("OCORRENCIA", ""))})
+    return idx
+
+
+def gerar_relatorio(repo, de, ate):
+    d1, d2 = core.parse_data(de), core.parse_data(ate)
+    if not d1 or not d2:
+        raise ValueError("Informe a data inicial e a data final.")
+    if d1 > d2:
+        raise ValueError("A data inicial é maior que a final.")
+    linhas = visao(repo)
+    base = {core.norm_pedido(p.get("ID_PEDIDO")): p for p in repo.ler(ABA_PEDIDOS, CAB_PEDIDOS)}
+    return relatorio.gerar(linhas, est.estado(repo)["trucks"], base, d1.isoformat(), d2.isoformat())
+
+
 def visao(repo, de=None, ate=None):
     pedidos, clif, resumo, _ = carregar(repo)
-    linhas = core.montar_visao(pedidos, clif, resumo)
+    linhas = core.montar_visao(pedidos, clif, resumo, _ocorrencias(repo))
     if de or ate:
         linhas = [l for l in linhas if l["data"] and (not de or l["data"] >= de) and (not ate or l["data"] <= ate)]
     return linhas
@@ -966,6 +1010,31 @@ def rota_excluir(pid):
         return _erro(e)
 
 
+@bp.post("/pedidos/<int:pid>/ocorrencia")
+def rota_ocorrencia(pid):
+    try:
+        c = request.get_json(silent=True) or {}
+        return jsonify({"status": "success", **ocorrencia(get_repo(), pid, c.get("texto"), _usuario())})
+    except ValueError as e:
+        return _erro(e, 400)
+    except LookupError as e:
+        return _erro(e, 404)
+    except Exception as e:
+        return _erro(e)
+
+
+@bp.get("/relatorio")
+def rota_relatorio():
+    try:
+        de, ate = request.args.get("de"), request.args.get("ate")
+        return send_file(gerar_relatorio(get_repo(), de, ate), as_attachment=True, download_name=f"frotashow_{de}_a_{ate}.xlsx",
+                         mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+    except ValueError as e:
+        return _erro(e, 400)
+    except Exception as e:
+        return _erro(e)
+
+
 @bp.get("/estado")
 def rota_estado():
     try:
@@ -981,7 +1050,7 @@ def rota_painel():
         repo = get_repo()
         fresh = request.args.get("fresh") == "1"
         est.garantir_estrutura(repo)
-        repo.precarregar([ABA_PEDIDOS, ABA_CLIF, ABA_RESUMO, ABA_DEPARA, est.ABA_IGNORADAS, est.ABA_VIAGENS, est.ABA_PARADAS,
+        repo.precarregar([ABA_PEDIDOS, ABA_CLIF, ABA_RESUMO, ABA_DEPARA, est.ABA_IGNORADAS, est.ABA_OCORRENCIAS, est.ABA_VIAGENS, est.ABA_PARADAS,
                           est.ABA_EQUIPE, est.ABA_UNIDADES], fresh=fresh)
         adm = eh_adm()
         return jsonify({"status": "success", "adm": adm,

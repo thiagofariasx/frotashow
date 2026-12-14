@@ -8,6 +8,7 @@ import re
 import unicodedata
 from collections import Counter
 from datetime import date, datetime, timedelta
+from functools import lru_cache
 
 ABA_PEDIDOS = "PEDIDOS"
 CAB_PEDIDOS = ["ID_PEDIDO", "PEDIDO_SECUNDARIO", "DATA_EXPEDICAO", "DESTINO", "CATEGORIA", "MACRO_PROJETO",
@@ -93,6 +94,52 @@ def parse_numero(v):
         return float(s)
     except ValueError:
         return None
+
+
+def parse_data_hora(v):
+    """'13/12/26 - 20:34:51' (coluna 'data pedido' do CLIF) ou '13/12/2026 20:34' -> datetime."""
+    d = parse_data(v)
+    if d is None:
+        return None
+    m = re.search(r"(\d{1,2}):(\d{2})", str(v))
+    return datetime(d.year, d.month, d.day, *(int(x) for x in m.groups())) if m else datetime(d.year, d.month, d.day)
+
+
+# ---------------------------------------------------------------- prazo de criação do pedido
+
+# Dias úteis antes da data agendada em que o pedido precisa estar criado (regra da operação, com o dia 14/12/2026, segunda):
+# normal (72h úteis) -> até 10/12; crítico (24h úteis) -> até 11/12.
+PRAZO_NORMAL, PRAZO_CRITICO = 2, 1
+FERIADOS_FIXOS = {(1, 1), (21, 4), (1, 5), (7, 9), (12, 10), (2, 11), (15, 11), (20, 11), (25, 12),   # nacionais
+                  (19, 3), (25, 3)}                                                                    # Ceará
+
+
+@lru_cache(maxsize=None)
+def _sexta_santa(ano):
+    a, b, c = ano % 19, ano // 100, ano % 100
+    h = (19 * a + b - b // 4 - (b - (b + 8) // 25 + 1) // 3 + 15) % 30
+    l = (32 + 2 * (b % 4) + 2 * (c // 4) - h - c % 4) % 7
+    m = (a + 11 * h + 22 * l) // 451
+    mes, dia = divmod(h + l - 7 * m + 114, 31)
+    return date(ano, mes, dia + 1) - timedelta(days=2)
+
+
+def dia_util(d):
+    return d.weekday() < 5 and (d.day, d.month) not in FERIADOS_FIXOS and d != _sexta_santa(d.year)
+
+
+def limite_criacao(agendada, critico):
+    """Último dia em que o pedido podia ser criado para estar dentro do prazo."""
+    d, faltam = agendada, PRAZO_CRITICO if critico else PRAZO_NORMAL
+    while faltam:
+        d -= timedelta(days=1)
+        faltam -= dia_util(d)
+    return d
+
+
+def dias_uteis_antes(criado, agendada):
+    """Dias úteis entre a criação (inclusive) e a data agendada (exclusive)."""
+    return sum(dia_util(criado + timedelta(days=i)) for i in range((agendada - criado).days))
 
 
 # ---------------------------------------------------------------- de-para Projeto -> Macro
@@ -186,6 +233,7 @@ def indexar_clif(registros):
             "pedido": pid,
             "secundarios": {x for x in (norm_aux(r.get("Pedido Auxiliar")), norm_aux(r.get("Segundo Pedido Auxiliar"))) if x},
             "data": parse_data(r.get("Data Expedição")),
+            "criado": parse_data_hora(r.get("data pedido")),
             "destinatario": str(r.get("destinatario", "") or "").strip(),
             "projeto": projeto,
             "macro": macro_do_projeto(projeto),
@@ -214,7 +262,7 @@ def indexar_depara_destino(registros):
 
 # ---------------------------------------------------------------- visão enriquecida
 
-def montar_visao(pedidos, clif, resumo):
+def montar_visao(pedidos, clif, resumo, ocorrencias=None):
     """Pedidos do BD + o que vem do CLIF (crítico, status, valor, volume, % de separação)."""
     saida = []
     for p in pedidos:
@@ -222,7 +270,15 @@ def montar_visao(pedidos, clif, resumo):
         c = clif.get(pid) or {}
         s = resumo.get(pid) or {}
         d = parse_data(p.get("DATA_EXPEDICAO"))
+        # o CLIF só cobre o último mês: depois disso valem a criação e a criticidade gravadas na base
+        criado = c.get("criado") or parse_data_hora(p.get("DATA_CRIACAO"))
+        critico = bool(c.get("critico")) if c else chave(p.get("CRITICO")) == "SIM"
+        limite = limite_criacao(d, critico) if d else None
         saida.append({
+            "criado": criado.isoformat(timespec="minutes") if criado else None,
+            "limite_criacao": limite.isoformat() if limite else None,
+            "prazo": ("dentro" if criado.date() <= limite else "fora") if criado and limite else "",
+            "ocorrencias": (ocorrencias or {}).get(pid, []),
             "id": pid,
             "secundario": str(p.get("PEDIDO_SECUNDARIO", "") or ""),
             "data": d.isoformat() if d else None,
@@ -233,7 +289,7 @@ def montar_visao(pedidos, clif, resumo):
             "pct_separacao": s.get("pct"),
             "volume": c.get("volume"),
             "valor": c.get("valor"),
-            "critico": bool(c.get("critico")),
+            "critico": critico,
             "motivo_critico": c.get("motivo_critico", ""),
             "no_clif": pid in clif,
             "conferente": str(p.get("CONFERENTE", "") or "").strip(),
@@ -247,17 +303,21 @@ def montar_visao(pedidos, clif, resumo):
 
 def colunas_derivadas(pedidos, clif, resumo):
     """Valores a gravar nas colunas calculadas da aba PEDIDOS (uma lista por coluna, na ordem das linhas)."""
-    cols = {k: [] for k in ("STATUS_CLIF", "PCT_SEPARACAO", "VOLUME", "VALOR", "CRITICO", "MOTIVO_CRITICO", "MACRO_PROJETO")}
+    cols = {k: [] for k in ("STATUS_CLIF", "PCT_SEPARACAO", "VOLUME", "VALOR", "CRITICO", "MOTIVO_CRITICO", "MACRO_PROJETO", "DATA_CRIACAO")}
     for p in pedidos:
         pid = norm_pedido(p.get("ID_PEDIDO"))
         c = clif.get(pid)
         s = resumo.get(pid) or {}
-        cols["STATUS_CLIF"].append(c["status"] if c else "")
-        cols["PCT_SEPARACAO"].append(s["pct"] if s.get("pct") is not None else "")
-        cols["VOLUME"].append(c["volume"] if c and c["volume"] is not None else "")
-        cols["VALOR"].append(c["valor"] if c and c["valor"] is not None else "")
-        cols["CRITICO"].append(("SIM" if c["critico"] else "NÃO") if c else "")
-        cols["MOTIVO_CRITICO"].append(c["motivo_critico"] if c else "")
+        # pedido que já saiu da janela do CLIF mantém o último valor conhecido (os relatórios antigos dependem disso)
+        ja = lambda col: "" if p.get(col) is None else p.get(col)
+        cols["STATUS_CLIF"].append(c["status"] if c else ja("STATUS_CLIF"))
+        cols["PCT_SEPARACAO"].append(s["pct"] if s.get("pct") is not None else "" if c else ja("PCT_SEPARACAO"))
+        cols["VOLUME"].append((c["volume"] if c["volume"] is not None else "") if c else ja("VOLUME"))
+        cols["VALOR"].append((c["valor"] if c["valor"] is not None else "") if c else ja("VALOR"))
+        cols["CRITICO"].append(("SIM" if c["critico"] else "NÃO") if c else ja("CRITICO"))
+        cols["MOTIVO_CRITICO"].append(c["motivo_critico"] if c else ja("MOTIVO_CRITICO"))
+        criado = c.get("criado") if c else None
+        cols["DATA_CRIACAO"].append(criado.strftime("%d/%m/%Y %H:%M") if criado else ja("DATA_CRIACAO"))
         macro_atual = str(p.get("MACRO_PROJETO", "") or "").strip()
         cols["MACRO_PROJETO"].append(macro_atual or ((c or {}).get("macro") or ""))   # só preenche o que está vazio
     return cols
